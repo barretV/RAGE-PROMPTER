@@ -66,13 +66,18 @@ SWARMLORD is the skill's pixel-art mascot: a blonde, headset-wearing rage stream
 
 ## Install
 
+RAGE-PROMPTER comes in two parts. Install both to get the full show:
+
+- **The skill** writes the rants.
+- **SWARMLORD in your chat bar** (the `swarmlord-band` mod) acts out every rant live, line by line, with always-rage mode, sounds and a settings card.
+
 **The easy way:** paste this into Claude Code and let it do the work.
 
 ```
-Install the RAGE-PROMPTER skill from https://github.com/barretV/RAGE-PROMPTER: put its rage-prompter/ folder in my Claude Code skills folder (~/.claude/skills/rage-prompter), then tell me when it's done.
+Install RAGE-PROMPTER from https://github.com/barretV/RAGE-PROMPTER: put its rage-prompter/ folder in my Claude Code skills folder (~/.claude/skills/rage-prompter), then run "claude plugin install swarmlord-band --marketplace barretV/RAGE-PROMPTER" for the SWARMLORD chat-bar mod, then tell me when it's done.
 ```
 
-Then start a new chat so Claude picks the skill up.
+Then start a new chat so Claude picks both up.
 
 **By hand:**
 
@@ -93,7 +98,15 @@ Expand-Archive rage-prompter.zip -DestinationPath $HOME\.claude\skills
 
 Or right-click the zip, choose **Extract All**, and extract into your `.claude\skills` folder. You should end up with `.claude\skills\rage-prompter\SKILL.md`.
 
-3. Ask Claude to rage-prompt something. The first run asks four quick setup questions.
+3. Add SWARMLORD to your chat bar. At a Claude Code prompt in a terminal:
+
+```
+/plugin install swarmlord-band --marketplace barretV/RAGE-PROMPTER
+```
+
+Answer `y` to add the marketplace, then press Enter for the user scope. From a shell instead: `claude plugin install swarmlord-band --marketplace barretV/RAGE-PROMPTER`. In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `barretV/RAGE-PROMPTER`, then **Add plugin**.
+
+4. Ask Claude to rage-prompt something. The first run asks four quick setup questions.
 
 ```
 rage-prompt this: Add pagination to GET /orders with page and limit query params, default limit 20, max 100.

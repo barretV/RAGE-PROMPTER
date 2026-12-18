@@ -1,0 +1,11 @@
+{
+  "name": "rage-prompter",
+  "owner": { "name": "barretV" },
+  "plugins": [
+    {
+      "name": "swarmlord-band",
+      "source": "./swarmlord-band",
+      "description": "SWARMLORD lives in the chat bar and acts out every RAGE-PROMPTER rant line by line"
+    }
+  ]
+}

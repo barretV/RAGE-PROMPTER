@@ -1,0 +1,1 @@
+{ "name": "swarmlord-band", "version": "1.1.0", "description": "SWARMLORD lives in the chat bar: chills while idle, thinks while Claude works, and acts out every RAGE-PROMPTER rant line by line", "types": "./types/index.d.ts" }
