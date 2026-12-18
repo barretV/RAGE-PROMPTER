@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://barretv.github.io/RAGE-PROMPTER/"><b>▶&nbsp;LIVE&nbsp;SITE</b></a>
   &nbsp;·&nbsp;
-  <a href="https://barretv.github.io/RAGE-PROMPTER/downloads/rage-prompter.zip"><b>⬇&nbsp;DOWNLOAD&nbsp;THE&nbsp;SKILL</b></a>
+  <a href="https://github.com/barretV/RAGE-PROMPTER/releases/latest/download/rage-prompter.zip"><b>⬇&nbsp;DOWNLOAD&nbsp;THE&nbsp;SKILL</b></a>
   &nbsp;·&nbsp;
   <a href="#seven-moods-zero-chill">MOODS</a>
   &nbsp;·&nbsp;
@@ -66,7 +66,7 @@ SWARMLORD is the skill's pixel-art mascot: a blonde, headset-wearing rage stream
 
 ## Install
 
-1. **[Download `rage-prompter.zip`](https://barretv.github.io/RAGE-PROMPTER/downloads/rage-prompter.zip)** (4 MB), or copy the [`rage-prompter/`](rage-prompter/) folder from this repo.
+1. **[Download `rage-prompter.zip`](https://github.com/barretV/RAGE-PROMPTER/releases/latest/download/rage-prompter.zip)** (4 MB), or copy the [`rage-prompter/`](rage-prompter/) folder from this repo.
 2. Put the folder in your skills directory:
 
 ```
