@@ -20,10 +20,10 @@
 
 <p align="center">
   <img src="docs/assets/readme/demo_rage.gif" alt="Demo: a normal prompt goes in, SWARMLORD rages it, the agent adds the double jump and 14 playtests pass" width="900">
-  <br><sub>Mock-up app, real features: the skill plus the SWARMLORD chat-bar mod (coming soon).</sub>
+  <br><sub>Mock-up app, real features: the skill plus the SWARMLORD chat-bar mod.</sub>
 </p>
 
-## Same game, two prompts
+<h2 align="center">Same game, two prompts</h2>
 
 <p align="center">
   <img src="docs/assets/clean_vs_rage.gif" alt="The clean-prompt game next to the rage-prompt game" width="720">
@@ -62,7 +62,7 @@ SWARMLORD is the skill's pixel-art mascot: a blonde, headset-wearing rage stream
 - **Asks first.** Wants a pricier model? It checks with you.
 - **Side panel.** Long rants stay out of the chat.
 
-<sub>Rage band, side panel and model ask come with the chat-bar mod (coming soon).</sub>
+<sub>Rage band, side panel and model ask come with the SWARMLORD chat-bar mod.</sub>
 
 ## Install
 
