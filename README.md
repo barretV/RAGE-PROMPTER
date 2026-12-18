@@ -14,7 +14,7 @@
 
 <p align="center">
   Streamers joke that they need a translator to turn their rambling into good prompts.<br>
-  <b>RAGE-PROMPTER does the reverse.</b> Type a normal prompt. SWARMLORD yells it at the AI first,<br>
+  <b>RAGE-PROMPTER does the reverse.</b> A skill for <b>Claude Code</b>: type a normal prompt. SWARMLORD yells it at the AI first,<br>
   with every file name, number and requirement still intact.
 </p>
 

@@ -260,6 +260,7 @@ footer .built b{color:var(--green);font-family:var(--mono)}
 /* the hero text fades out as the page glides to the video (and back in on the way up), driven by scroll
    position, so nothing bright, like the green button's glow, smears across the blurred nav mid-glide */
 .hero .kicker,.hero h1,.hero .lede,.hero .ctas{opacity:calc(1 - var(--hp,0));transform:translateY(calc(var(--hp,0) * -24px));will-change:opacity,transform}
+@media(max-width:520px){.kicker .k2{display:none}}   /* phones: the pill stays one line */
 .lede b{white-space:nowrap}   /* "Every requirement survives." always stays together on one line */
 /* scroll reveal: the demo waits below the fold; the first scroll glides it into frame */
 .demo{max-width:min(1120px,calc((100vh - 170px) * 16 / 9));transition:opacity .9s cubic-bezier(.65,0,.35,1),transform .9s cubic-bezier(.65,0,.35,1)}
@@ -287,7 +288,7 @@ body.calm .rise{opacity:1;transform:none}
 
 <header class="hero">
   <div class="wrap">
-    <span class="kicker"><i></i>CLAUDE SKILL + CHAT-BAR MOD</span>
+    <span class="kicker"><i></i>FOR CLAUDE CODE<span class="k2">&nbsp;&middot; SKILL + CHAT-BAR MOD</span></span>
     <h1>YOUR PROMPTS ARE<br><span class="y">TOO POLITE.</span></h1>
     <p class="lede">SWARMLORD yells your prompt at the AI before it codes. <b>Every requirement survives.</b></p>
     <div class="ctas">
