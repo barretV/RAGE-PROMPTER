@@ -528,7 +528,7 @@ const SHEET = {idle:[84,180],mumble:[8,130],think:[12,220],yell:[12,90],rage:[12
 const ART_V = 2;   // bump when the sprite sheets are rebuilt (cache-buster)
 MOODS.forEach(m => { const i = new Image(); i.src = `demo/sheets/${m[0]}.png?v=${ART_V}`; });
 let mi = -1, carTimer = null, carHold = false;
-const FADE_MS = 650, HOLD_MS = 750, SLIDE_MS = FADE_MS + HOLD_MS;   // fade in, then hold 0.75 s
+const FADE_MS = 650, HOLD_MS = 850, SLIDE_MS = FADE_MS + HOLD_MS;   // fade in, then hold 0.85 s
 MOODS.forEach((m, i) => { const b = document.createElement("button"); b.type = "button";
   b.setAttribute("aria-label", "Show the " + m[0] + " face"); b.onclick = () => showMood(i); $("carDots").appendChild(b); });
 function showMood(i){
