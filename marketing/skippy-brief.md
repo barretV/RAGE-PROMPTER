@@ -8,7 +8,7 @@ Skippy, you're running the social launch for RAGE-PROMPTER. Your job is to draft
 - You type a normal, polite prompt. **SWARMLORD**, a pixel-art rage-streamer mascot, rewrites it as an unhinged, caps-lock, chat-style rant and yells it at the AI first. Then the AI actually does the work, with every requirement kept.
 - The joke: "your prompts are too polite." The yelling adds quality pressure ("make no mistakes", "test it yourself") but never changes what you asked for.
 - Settings: auto / confirm / rewrite-only, mild / full / max intensity, profanity uncensored / bleeped / clean.
-- There's also a chat-bar mod where SWARMLORD reacts live. It isn't in the public repo yet, so call it "coming soon" if you mention it at all.
+- **The headline feature: SWARMLORD in the chat bar.** The `swarmlord-band` mod shows him talking and animating live in Claude Code, acting out each rant line by line. This is what the video shows, so lead with it. Install: `/plugin install swarmlord-band --marketplace barretV/RAGE-PROMPTER`. The README's paste-into-Claude-Code prompt installs the skill and the mod together.
 - Site: https://barretv.github.io/RAGE-PROMPTER/
 - Repo (the main call to action is **star it**): https://github.com/barretV/RAGE-PROMPTER
 - Direct download: https://github.com/barretV/RAGE-PROMPTER/releases/latest/download/rage-prompter.zip
