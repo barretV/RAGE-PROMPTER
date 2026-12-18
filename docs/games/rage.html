@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Gold Rush - Catch the Coins</title>
+<style>
+  :root { --gold: #ffd23f; --gold-dark: #c98a00; --ink: #0d0b1e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  #wrap { position: relative; }
+  canvas { display: block; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); cursor: none; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center;
+    color: #fff; border-radius: 14px; pointer-events: none; opacity: 0;
+    transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; cursor: default; }
+  .title {
+    font-size: clamp(36px, 9vmin, 76px); font-weight: 900; letter-spacing: 2px; margin: 0;
+    color: var(--gold); text-shadow: 0 4px 0 var(--gold-dark), 0 10px 30px rgba(255,190,40,.45);
+  }
+  .sub { margin: 0; font-size: clamp(14px, 2.6vmin, 19px); color: #c9c3ef; line-height: 1.5; }
+  .big { font-size: clamp(22px, 5vmin, 40px); font-weight: 800; margin: 0; }
+  .best { color: var(--gold); }
+  .newbest { color: #7dffb0; font-weight: 800; letter-spacing: 1px; animation: pulse .7s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+  button {
+    font: inherit; font-size: clamp(18px, 3.6vmin, 26px); font-weight: 800; letter-spacing: 1px;
+    color: #2a1a00; background: linear-gradient(#ffe37a, #ffc21a); border: none; border-radius: 12px;
+    padding: 14px 40px; cursor: pointer; box-shadow: 0 6px 0 #b67900, 0 12px 24px rgba(0,0,0,.4);
+    transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+  }
+  button:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 8px 0 #b67900, 0 14px 28px rgba(0,0,0,.45); }
+  button:active { transform: translateY(4px); box-shadow: 0 2px 0 #b67900, 0 6px 12px rgba(0,0,0,.4); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  button:disabled { filter: grayscale(.6) brightness(.8); cursor: default; transform: none; }
+  kbd { background: rgba(255,255,255,.12); border-radius: 5px; padding: 1px 7px; font-family: inherit; font-weight: 700; color: #fff; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="overlay show" id="startScreen">
+    <h1 class="title">GOLD RUSH</h1>
+    <p class="sub">Catch the falling coins. Miss <b>3</b> and it's over.<br>
+      Move with <kbd>&larr;</kbd> <kbd>&rarr;</kbd>, <kbd>A</kbd> <kbd>D</kbd>, or the mouse.</p>
+    <button id="playBtn">PLAY</button>
+    <p class="sub" style="font-size:13px;opacity:.7">Space / Enter also works &middot; P to pause</p>
+  </div>
+
+  <div class="overlay" id="overScreen">
+    <h1 class="title" style="font-size:clamp(30px,7vmin,60px)">GAME OVER</h1>
+    <p class="big" id="finalScore">0 coins</p>
+    <p class="sub" id="bestLine">Best: <span class="best">0</span></p>
+    <p class="newbest" id="newBest" hidden>NEW BEST!</p>
+    <button id="restartBtn">RESTART</button>
+    <p class="sub" style="font-size:13px;opacity:.7">or press Space / Enter</p>
+  </div>
+
+  <div class="overlay" id="pauseScreen">
+    <h1 class="title" style="font-size:clamp(30px,7vmin,56px)">PAUSED</h1>
+    <button id="resumeBtn">RESUME</button>
+    <p class="sub" style="font-size:13px;opacity:.7">P / Space / Enter to resume</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- Setup ----------
+const W = 800, H = 600;                 // logical resolution
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const wrap = document.getElementById("wrap");
+const startScreen = document.getElementById("startScreen");
+const overScreen = document.getElementById("overScreen");
+const pauseScreen = document.getElementById("pauseScreen");
+const restartBtn = document.getElementById("restartBtn");
+let view = { scale: 1, dpr: 1 };
+
+function resize() {
+  const margin = 24;
+  const s = Math.min((innerWidth - margin) / W, (innerHeight - margin) / H);
+  view.scale = Math.max(0.3, s);
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = Math.floor(W * view.scale), cssH = Math.floor(H * view.scale);
+  canvas.style.width = cssW + "px"; canvas.style.height = cssH + "px";
+  wrap.style.width = cssW + "px"; wrap.style.height = cssH + "px";
+  canvas.width = Math.floor(cssW * view.dpr); canvas.height = Math.floor(cssH * view.dpr);
+}
+addEventListener("resize", resize);
+resize();
+
+// ---------- Audio (WebAudio, no files) ----------
+let actx = null, master = null;
+function audioInit() {
+  if (actx) { if (actx.state === "suspended") actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.35; master.connect(actx.destination);
+  } catch (e) { actx = null; }
+}
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (!actx) return;
+  const t = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol, filterFreq) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const len = Math.floor(actx.sampleRate * dur);
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = filterFreq;
+  const g = actx.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(master); src.start(t);
+}
+const sfx = {
+  catch(combo) {
+    const base = 880 * Math.pow(2, Math.min(combo, 12) / 12);   // pitch climbs with streak
+    tone(base, 0.09, "square", 0.18);
+    tone(base * 1.5, 0.16, "triangle", 0.22, null, 0.05);
+  },
+  miss() {
+    tone(220, 0.35, "sawtooth", 0.22, 70);
+    noise(0.25, 0.35, 600);
+  },
+  over() {
+    tone(392, 0.25, "triangle", 0.25, null, 0.0);
+    tone(330, 0.25, "triangle", 0.25, null, 0.22);
+    tone(262, 0.25, "triangle", 0.25, null, 0.44);
+    tone(196, 0.6, "triangle", 0.28, 150, 0.66);
+  },
+  start() { tone(523, 0.08, "square", 0.15); tone(784, 0.14, "square", 0.15, null, 0.07); },
+  milestone() { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.12, "square", 0.12, null, i * 0.06)); }
+};
+
+// ---------- Utils ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+let best = 0;
+try { best = parseInt(localStorage.getItem("goldrush_best") || "0", 10) || 0; } catch (e) {}
+
+// ---------- State ----------
+const BASKET_W = 120, BASKET_H = 54, BASKET_Y = H - 78;  // BASKET_Y = rim top
+const COIN_R = 17;
+const KEY_SPEED = 900;
+const MAX_LIVES = 3;
+
+const game = {
+  state: "menu",          // menu | playing | paused | over
+  score: 0, lives: MAX_LIVES, combo: 0,
+  time: 0, spawnTimer: 0.6, lastSpawnX: W / 2,
+  coins: [], particles: [], texts: [], rings: [],
+  shake: 0, flashRed: 0, flashGold: 0, scorePop: 0, heartPop: [0, 0, 0], heartBreak: -1, heartBreakT: 0,
+  overAt: 0, hitstop: 0,
+  basket: { x: W / 2, vx: 0, squash: 0, tilt: 0 },
+};
+const input = { left: false, right: false, mouseX: W / 2, mode: "mouse" };
+
+function fallSpeed() { return Math.min(230 + game.score * 9, 720); }
+function spawnInterval() { return Math.max(0.42, 1.0 - game.score * 0.012); }
+
+function resetRun() {
+  game.score = 0; game.lives = MAX_LIVES; game.combo = 0;
+  game.time = 0; game.spawnTimer = 0.7; game.lastSpawnX = game.basket.x;
+  game.coins.length = 0; game.particles.length = 0; game.texts.length = 0; game.rings.length = 0;
+  game.shake = 0; game.flashRed = 0; game.flashGold = 0; game.scorePop = 0;
+  game.heartPop = [0, 0, 0]; game.heartBreak = -1; game.heartBreakT = 0; game.hitstop = 0;
+  game.basket.vx = 0; game.basket.squash = 0; game.basket.tilt = 0;
+  input.left = input.right = false;
+}
+
+function showOverlay(el) {
+  for (const o of [startScreen, overScreen, pauseScreen]) o.classList.toggle("show", o === el);
+}
+
+function startGame() {
+  // Guard: only start from menu or game-over. Spamming restart can't stack runs.
+  if (game.state !== "menu" && game.state !== "over") return;
+  if (game.state === "over" && performance.now() - game.overAt < 350) return;
+  audioInit();
+  resetRun();
+  game.state = "playing";
+  showOverlay(null);
+  canvas.focus && canvas.focus();
+  sfx.start();
+}
+
+function gameOver() {
+  if (game.state !== "playing") return;
+  game.state = "over";
+  game.overAt = performance.now();
+  const isBest = game.score > best;
+  if (isBest) { best = game.score; try { localStorage.setItem("goldrush_best", String(best)); } catch (e) {} }
+  document.getElementById("finalScore").textContent = game.score + (game.score === 1 ? " coin" : " coins");
+  document.getElementById("bestLine").innerHTML = 'Best: <span class="best">' + best + "</span>";
+  document.getElementById("newBest").hidden = !(isBest && game.score > 0);
+  showOverlay(overScreen);
+  restartBtn.disabled = true;                   // brief lockout so a stray click doesn't skip the screen
+  setTimeout(() => { restartBtn.disabled = false; if (game.state === "over") restartBtn.focus({ preventScroll: true }); }, 350);
+  sfx.over();
+}
+
+function pause() {
+  if (game.state !== "playing") return;
+  game.state = "paused"; input.left = input.right = false;
+  showOverlay(pauseScreen);
+}
+function resume() {
+  if (game.state !== "paused") return;
+  audioInit();
+  game.state = "playing"; showOverlay(null);
+}
+
+// ---------- Input ----------
+document.getElementById("playBtn").addEventListener("click", startGame);
+restartBtn.addEventListener("click", startGame);
+document.getElementById("resumeBtn").addEventListener("click", resume);
+
+addEventListener("keydown", (e) => {
+  const k = e.key;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(k)) e.preventDefault();
+  if (k === "ArrowLeft" || k === "a" || k === "A") { input.left = true; input.mode = "keys"; }
+  else if (k === "ArrowRight" || k === "d" || k === "D") { input.right = true; input.mode = "keys"; }
+  else if (k === "p" || k === "P" || k === "Escape") {
+    if (game.state === "playing") pause(); else if (game.state === "paused") resume();
+  }
+  else if ((k === " " || k === "Enter") && !e.repeat) {
+    if (e.target && e.target.tagName === "BUTTON") return; // button handles its own activation
+    if (game.state === "menu" || game.state === "over") startGame();
+    else if (game.state === "paused") resume();
+  }
+});
+addEventListener("keyup", (e) => {
+  const k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A") input.left = false;
+  if (k === "ArrowRight" || k === "d" || k === "D") input.right = false;
+});
+// Mouse/touch tracked on the whole window so leaving the canvas just pins the basket to the edge.
+function onPointer(e) {
+  const r = canvas.getBoundingClientRect();
+  if (r.width === 0) return;
+  input.mouseX = clamp((e.clientX - r.left) / r.width * W, 0, W);
+  input.mode = "mouse";
+}
+addEventListener("pointermove", onPointer);
+addEventListener("pointerdown", (e) => { audioInit(); onPointer(e); });
+// Losing focus: drop held keys (no stuck movement) and pause a live run.
+addEventListener("blur", () => { input.left = input.right = false; pause(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { input.left = input.right = false; pause(); } });
+
+// ---------- Spawning ----------
+function spawnCoin() {
+  // Keep each coin reachable with the keyboard from the previous one.
+  const interval = spawnInterval();
+  const reach = KEY_SPEED * interval * 0.8 + BASKET_W * 0.35;
+  const minX = Math.max(40, game.lastSpawnX - reach), maxX = Math.min(W - 40, game.lastSpawnX + reach);
+  const x = rand(minX, maxX);
+  game.lastSpawnX = x;
+  game.coins.push({ x, y: -COIN_R * 2, py: -COIN_R * 2, vy: fallSpeed() * rand(0.92, 1.05), spin: rand(0, Math.PI * 2), spinSpd: rand(6, 10), trail: [] });
+}
+
+function burst(x, y, n, colors, spd, life, grav, size) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), v = rand(spd * 0.3, spd);
+    game.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.3, life, max: life,
+      color: colors[(Math.random() * colors.length) | 0], size: rand(size * 0.5, size), grav });
+  }
+}
+
+function onCatch(c) {
+  game.score++;
+  game.combo++;
+  game.scorePop = 1;
+  game.flashGold = 0.35;
+  game.basket.squash = 1;
+  game.hitstop = 0.025;
+  game.shake = Math.max(game.shake, 3);
+  burst(c.x, BASKET_Y, 18, ["#ffe680", "#ffd23f", "#fff6c9", "#ffb300"], 420, 0.6, 900, 6);
+  game.rings.push({ x: c.x, y: BASKET_Y, r: 10, life: 0.35 });
+  const label = game.combo >= 5 ? "+1  x" + game.combo : "+1";
+  game.texts.push({ x: c.x, y: BASKET_Y - 20, text: label, life: 0.9, color: game.combo >= 5 ? "#7dffb0" : "#ffe680" });
+  sfx.catch(game.combo);
+  if (game.score % 10 === 0) {
+    sfx.milestone();
+    game.texts.push({ x: W / 2, y: H / 2 - 40, text: game.score + "!", life: 1.2, color: "#ffffff", big: true });
+    burst(W / 2, H / 2 - 40, 40, ["#ffe680", "#ffffff", "#7dffb0"], 600, 1.0, 500, 7);
+  }
+}
+
+function onMiss(c) {
+  game.lives--;
+  game.combo = 0;
+  game.shake = 16;
+  game.flashRed = 1;
+  game.hitstop = 0.06;
+  game.heartBreak = game.lives; game.heartBreakT = 1;
+  burst(c.x, H - 18, 22, ["#8a8a9a", "#5d5d70", "#c0392b", "#ff5d5d"], 380, 0.7, 1100, 6);
+  game.texts.push({ x: c.x, y: H - 60, text: "MISS", life: 0.9, color: "#ff5d5d" });
+  sfx.miss();
+  if (game.lives <= 0) gameOver();
+}
+
+// ---------- Update ----------
+const stars = Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H * 0.8), r: rand(0.5, 1.8), tw: rand(0, 6) }));
+const motes = Array.from({ length: 14 }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(20, 60), s: rand(6, 18) }));
+
+function update(dt) {
+  const b = game.basket;
+  const half = BASKET_W / 2;
+  const prevX = b.x;
+
+  // Basket movement works in every state so the menu feels alive.
+  if (game.state !== "paused") {
+    if (input.mode === "keys" || input.left || input.right) {
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      if (input.left || input.right) input.mode = "keys";
+      b.vx = lerp(b.vx, dir * KEY_SPEED, Math.min(1, dt * 18));
+      b.x += b.vx * dt;
+      input.mouseX = b.x; // so switching back to the mouse doesn't snap
+    } else {
+      b.x = lerp(b.x, input.mouseX, Math.min(1, dt * 22));
+    }
+    b.x = clamp(b.x, half, W - half);
+    const realV = dt > 0 ? (b.x - prevX) / dt : 0;
+    if (input.mode !== "keys") b.vx = realV;
+    b.tilt = lerp(b.tilt, clamp(realV / 3000, -0.18, 0.18), Math.min(1, dt * 12));
+  }
+  b.squash = Math.max(0, b.squash - dt * 5);
+
+  // Ambient
+  for (const m of motes) { m.y -= m.s * dt; if (m.y < -m.r) { m.y = H + m.r; m.x = rand(0, W); } }
+
+  if (game.state === "playing") {
+    game.time += dt;
+    game.spawnTimer -= dt;
+    if (game.spawnTimer <= 0) { spawnCoin(); game.spawnTimer += spawnInterval() * rand(0.85, 1.15); }
+
+    for (let i = game.coins.length - 1; i >= 0; i--) {
+      const c = game.coins[i];
+      c.py = c.y;
+      c.y += c.vy * dt;
+      c.spin += c.spinSpd * dt;
+      c.trail.push({ x: c.x, y: c.y }); if (c.trail.length > 6) c.trail.shift();
+      // Swept catch test: coin crossed the rim this frame while over the basket mouth.
+      if (c.py <= BASKET_Y && c.y >= BASKET_Y && Math.abs(c.x - b.x) <= half - 4 + COIN_R * 0.4) {
+        game.coins.splice(i, 1); onCatch(c);
+        if (game.state !== "playing") break;
+        continue;
+      }
+      if (c.y - COIN_R > H) {
+        game.coins.splice(i, 1); onMiss(c);
+        if (game.state !== "playing") break;
+      }
+    }
+  } else if (game.state === "over") {
+    // Let the leftover coins drop away harmlessly.
+    for (let i = game.coins.length - 1; i >= 0; i--) {
+      const c = game.coins[i]; c.y += c.vy * dt; c.spin += c.spinSpd * dt;
+      if (c.y - COIN_R > H) game.coins.splice(i, 1);
+    }
+  }
+
+  // FX
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const p = game.particles[i];
+    p.life -= dt; if (p.life <= 0) { game.particles.splice(i, 1); continue; }
+    p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98;
+  }
+  for (let i = game.texts.length - 1; i >= 0; i--) {
+    const t = game.texts[i]; t.life -= dt; t.y -= (t.big ? 20 : 60) * dt;
+    if (t.life <= 0) game.texts.splice(i, 1);
+  }
+  for (let i = game.rings.length - 1; i >= 0; i--) {
+    const r = game.rings[i]; r.life -= dt; r.r += 260 * dt;
+    if (r.life <= 0) game.rings.splice(i, 1);
+  }
+  game.shake = Math.max(0, game.shake - dt * 40);
+  game.flashRed = Math.max(0, game.flashRed - dt * 2.2);
+  game.flashGold = Math.max(0, game.flashGold - dt * 2.5);
+  game.scorePop = Math.max(0, game.scorePop - dt * 4);
+  game.heartBreakT = Math.max(0, game.heartBreakT - dt * 1.4);
+}
+
+// ---------- Draw ----------
+function drawBackground(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#1a1440"); g.addColorStop(0.6, "#2b1d5c"); g.addColorStop(1, "#43256b");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const s of stars) {
+    ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2 + s.tw);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const m of motes) {
+    const rg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+    rg.addColorStop(0, "rgba(255,200,90,0.07)"); rg.addColorStop(1, "rgba(255,200,90,0)");
+    ctx.fillStyle = rg; ctx.fillRect(m.x - m.r, m.y - m.r, m.r * 2, m.r * 2);
+  }
+  // distant hills
+  ctx.fillStyle = "#24174a";
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H - 90 - Math.sin(x * 0.012) * 26 - Math.sin(x * 0.031) * 10);
+  ctx.lineTo(W, H); ctx.fill();
+  // ground
+  const gg = ctx.createLinearGradient(0, H - 26, 0, H);
+  gg.addColorStop(0, "#3a2a6e"); gg.addColorStop(1, "#1d1440");
+  ctx.fillStyle = gg; ctx.fillRect(0, H - 22, W, 22);
+  ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, H - 22, W, 2);
+}
+
+function drawCoin(c) {
+  // trail
+  for (let i = 0; i < c.trail.length; i++) {
+    const p = c.trail[i], a = (i + 1) / c.trail.length;
+    ctx.globalAlpha = a * 0.18; ctx.fillStyle = "#ffd23f";
+    ctx.beginPath(); ctx.arc(p.x, p.y - (c.trail.length - i) * 2, COIN_R * a * 0.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const sx = Math.max(0.12, Math.abs(Math.cos(c.spin)));
+  ctx.save(); ctx.translate(c.x, c.y);
+  // glow
+  const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, COIN_R * 2.2);
+  gl.addColorStop(0, "rgba(255,210,63,0.35)"); gl.addColorStop(1, "rgba(255,210,63,0)");
+  ctx.fillStyle = gl; ctx.fillRect(-COIN_R * 2.2, -COIN_R * 2.2, COIN_R * 4.4, COIN_R * 4.4);
+  ctx.scale(sx, 1);
+  ctx.fillStyle = "#b37400"; ctx.beginPath(); ctx.arc(0, 2, COIN_R, 0, Math.PI * 2); ctx.fill();
+  const cg = ctx.createLinearGradient(-COIN_R, -COIN_R, COIN_R, COIN_R);
+  cg.addColorStop(0, "#fff1a8"); cg.addColorStop(0.5, "#ffd23f"); cg.addColorStop(1, "#e09b00");
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, COIN_R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#c98a00"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, COIN_R - 4, 0, Math.PI * 2); ctx.stroke();
+  if (sx > 0.45) {
+    ctx.fillStyle = "#b37400"; ctx.font = "900 16px Segoe UI, system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("$", 0, 1);
+  }
+  ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.beginPath(); ctx.ellipse(-6, -7, 4, 2.5, -0.6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawBasket() {
+  const b = game.basket;
+  const sq = Math.sin(b.squash * Math.PI) * 0.18 * b.squash + b.squash * 0.08;
+  ctx.save();
+  ctx.translate(b.x, BASKET_Y + BASKET_H);
+  // shadow
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(0, 10, BASKET_W * 0.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.rotate(b.tilt);
+  ctx.scale(1 + sq, 1 - sq);
+  const w = BASKET_W, h = BASKET_H, top = -h;
+  // body
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, top); ctx.lineTo(w / 2, top); ctx.lineTo(w / 2 - 14, 0); ctx.quadraticCurveTo(0, 6, -w / 2 + 14, 0); ctx.closePath();
+  const bg = ctx.createLinearGradient(0, top, 0, 0);
+  bg.addColorStop(0, "#c77d3a"); bg.addColorStop(1, "#7a4419");
+  ctx.fillStyle = bg; ctx.fill();
+  // weave
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = "rgba(60,25,5,0.45)"; ctx.lineWidth = 2;
+  for (let y = top + 10; y < 4; y += 10) { ctx.beginPath(); ctx.moveTo(-w / 2, y); ctx.lineTo(w / 2, y); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(255,220,160,0.18)";
+  for (let x = -w / 2; x < w / 2; x += 12) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 6, 4); ctx.stroke(); }
+  // gold pile grows with score
+  const pile = Math.min(game.score, 40) / 40;
+  if (pile > 0) {
+    ctx.fillStyle = "#ffd23f";
+    ctx.beginPath(); ctx.ellipse(0, top + 2, w * 0.42 * (0.5 + pile * 0.5), 6 + pile * 8, 0, Math.PI, 0); ctx.fill();
+  }
+  ctx.restore();
+  // rim
+  const rg = ctx.createLinearGradient(0, top - 6, 0, top + 6);
+  rg.addColorStop(0, "#f0b070"); rg.addColorStop(1, "#8c4f1f");
+  ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2 - 6, top - 6, w + 12, 12, 6) : ctx.rect(-w / 2 - 6, top - 6, w + 12, 12); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(-w / 2, top - 4, w, 2);
+  ctx.restore();
+}
+
+function drawHeart(x, y, s, fill) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 6);
+  ctx.bezierCurveTo(-14, -4, -10, -16, 0, -9);
+  ctx.bezierCurveTo(10, -16, 14, -4, 0, 6);
+  ctx.closePath();
+  ctx.fillStyle = fill ? "#ff4d6d" : "rgba(255,255,255,0.12)"; ctx.fill();
+  if (fill) { ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.ellipse(-5, -8, 3, 2, -0.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
+function drawHUD(t) {
+  if (game.state === "menu") return;
+  // score
+  ctx.save();
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.font = "700 14px Segoe UI, system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillText("SCORE", 24, 18);
+  const pop = 1 + game.scorePop * 0.35;
+  ctx.translate(24, 38); ctx.scale(pop, pop);
+  ctx.font = "900 40px Segoe UI, system-ui, sans-serif";
+  ctx.fillStyle = "#b37400"; ctx.fillText(game.score, 0, 3);
+  ctx.fillStyle = game.scorePop > 0.05 ? "#fff6c9" : "#ffd23f"; ctx.fillText(game.score, 0, 0);
+  ctx.restore();
+  ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.font = "700 13px Segoe UI, system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fillText("BEST " + Math.max(best, game.score), 24, 86);
+  ctx.restore();
+  // lives
+  ctx.save(); ctx.textAlign = "right"; ctx.textBaseline = "top";
+  ctx.font = "700 14px Segoe UI, system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillText("LIVES", W - 24, 18); ctx.restore();
+  for (let i = 0; i < MAX_LIVES; i++) {
+    const x = W - 40 - (MAX_LIVES - 1 - i) * 38, y = 56;
+    const alive = i < game.lives;
+    let s = 1.25;
+    if (alive && game.lives === 1 && game.state === "playing") s += Math.sin(t * 10) * 0.12; // last life throbs
+    if (i === game.heartBreak && game.heartBreakT > 0) {
+      const k = game.heartBreakT;
+      drawHeart(x, y, 1.25, false);
+      ctx.save(); ctx.globalAlpha = k;
+      drawHeart(x - (1 - k) * 10, y + (1 - k) * 24, 1.25 * (1 + (1 - k) * 0.6), true);
+      ctx.restore();
+    } else drawHeart(x, y, s, alive);
+  }
+  // combo
+  if (game.combo >= 3 && game.state === "playing") {
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = "800 18px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(125,255,176," + (0.6 + 0.4 * Math.sin(t * 8)) + ")";
+    ctx.fillText("STREAK x" + game.combo, W / 2, 22); ctx.restore();
+  }
+}
+
+function draw(t) {
+  ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, 0, 0);
+  ctx.save();
+  if (game.shake > 0) ctx.translate(rand(-1, 1) * game.shake, rand(-1, 1) * game.shake);
+  drawBackground(t);
+  for (const c of game.coins) drawCoin(c);
+  drawBasket();
+  for (const r of game.rings) {
+    ctx.globalAlpha = r.life / 0.35; ctx.strokeStyle = "#fff1a8"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.4, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (const p of game.particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+  for (const tx of game.texts) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, tx.life * 2);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = tx.big ? "900 64px Segoe UI, system-ui, sans-serif" : "900 24px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillText(tx.text, tx.x, tx.y + 3);
+    ctx.fillStyle = tx.color; ctx.fillText(tx.text, tx.x, tx.y);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // full-screen flashes (not shaken)
+  if (game.flashRed > 0) {
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.85);
+    v.addColorStop(0, "rgba(255,30,60,0)"); v.addColorStop(1, "rgba(255,30,60," + (0.55 * game.flashRed) + ")");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  if (game.flashGold > 0) {
+    ctx.fillStyle = "rgba(255,220,120," + (0.08 * game.flashGold) + ")"; ctx.fillRect(0, 0, W, H);
+  }
+  // permanent danger vignette on last life
+  if (game.state === "playing" && game.lives === 1) {
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.9);
+    v.addColorStop(0, "rgba(255,0,40,0)"); v.addColorStop(1, "rgba(255,0,40," + (0.18 + 0.08 * Math.sin(t * 6)) + ")");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  drawHUD(t);
+  if (game.state === "menu" || game.state === "over" || game.state === "paused") {
+    ctx.fillStyle = "rgba(10,8,30,0.55)"; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// ---------- Loop (single loop for the whole page lifetime) ----------
+let last = performance.now();
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  dt = clamp(dt, 0, 1 / 30);           // tab switches / hitches never teleport coins
+  if (game.hitstop > 0) { game.hitstop -= dt; dt *= 0.15; }
+  update(dt);
+  draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAGE-PROMPTER: your prompts are too polite</title>
+<meta name="description" content="Type like a normal person. SWARMLORD rants it at your coding agent first, live in the chat bar, with every requirement intact. A Claude skill plus a chat-bar mod.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RAGE-PROMPTER: your prompts are too polite">
+<meta property="og:description" content="A pixel-art rage streamer rants your prompt at the AI before it does the work. Every file name, number and requirement survives.">
+<meta property="og:image" content="https://barretv.github.io/RAGE-PROMPTER/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://barretv.github.io/RAGE-PROMPTER/assets/og.png">
+<link rel="icon" href="assets/swarmlord/swarmlord_face_rage.png">
+<style>
+:root{--bg:#0a0910;--bg2:#0f0d17;--panel:#14121d;--panel2:#1a1726;--line:#272336;--line2:#363049;--ink:#f3f1fa;--dim:#a19cb8;--mute:#6f6a86;
+  --green:#39ff88;--green-d:#0f2a1b;--red:#ff4d5e;--gold:#ffc857;--violet:#8f5cf0;--blue:#7cc4ff;
+  --mono:"Cascadia Mono","Consolas","SF Mono",Menlo,ui-monospace,monospace;--sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--r:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+/* between the top and the video the page never scrolls natively: only the glide moves it.
+   --sbw (the scrollbar width) keeps the layout from shifting when the scrollbar hides */
+html.lock{overflow:hidden;padding-right:var(--sbw,0px)}
+html.lock .hint,html.lock .toast{margin-left:calc(var(--sbw,0px) / -2)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:var(--green)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.px{image-rendering:pixelated}
+.mono{font-family:var(--mono)}
+.nw{white-space:nowrap}
+p,li{text-wrap:pretty}h1,h2,h3{text-wrap:balance}
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(10,9,16,.78);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:62px}
+.logo{font-family:var(--mono);font-weight:800;letter-spacing:1.5px;color:var(--ink);text-decoration:none;font-size:17px;display:flex;align-items:center;gap:10px}
+.logo img{width:34px;height:31px;border-radius:8px;background:var(--panel2)}
+.logo span{color:var(--red)}
+nav .links{margin-left:auto;display:flex;gap:22px;align-items:center}
+nav .links a{color:var(--dim);text-decoration:none;font-size:14px;font-weight:600;transition:color .15s}
+nav .links a:hover{color:var(--ink)}
+@media(max-width:820px){nav .links a:not(.btn){display:none}}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--mono);font-weight:800;font-size:14px;letter-spacing:.5px;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:12px 20px;cursor:pointer;transition:transform .12s,box-shadow .2s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px);border-color:#4a4363;background:#211d30}
+.btn:active{transform:translateY(1px)}
+.btn.green{background:var(--green);border-color:var(--green);color:#04130a;box-shadow:0 0 0 0 rgba(57,255,136,0),0 8px 30px -8px rgba(57,255,136,.55)}
+.btn.green:hover{background:#5dffa0;box-shadow:0 10px 40px -8px rgba(57,255,136,.75)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 8px 30px -10px rgba(255,77,94,.6)}
+.btn.red:hover{background:#ff6573}
+.btn.dark{background:transparent}
+.btn.sm{padding:8px 13px;font-size:12px;border-radius:10px}
+/* hero */
+.hero{position:relative;padding:64px 0 28px;text-align:center;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-60px 0 auto;height:720px;z-index:-1;pointer-events:none;
+  background:radial-gradient(600px 320px at 50% 0%,rgba(143,92,240,.32),transparent 70%),radial-gradient(500px 260px at 82% 30%,rgba(255,77,94,.13),transparent 70%),radial-gradient(500px 260px at 15% 40%,rgba(57,255,136,.10),transparent 70%)}
+.hero::after{content:"";position:absolute;inset:-60px 0 auto;height:620px;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 72%)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--green);background:rgba(57,255,136,.08);border:1px solid rgba(57,255,136,.28);padding:6px 13px;border-radius:99px;margin-bottom:22px}
+.kicker i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+h1{font-family:var(--mono);font-size:clamp(38px,6.6vw,84px);line-height:.98;margin:0 0 22px;letter-spacing:-2px;font-weight:900}
+h1 .y{color:var(--red);display:inline-block;text-shadow:0 0 40px rgba(255,77,94,.35)}
+.shake-on h1 .y{animation:tremble .45s steps(1) infinite}
+@keyframes tremble{0%{transform:translate(0,0)}25%{transform:translate(.6px,-.4px) rotate(-.15deg)}50%{transform:translate(-.5px,.4px)}75%{transform:translate(.4px,.5px) rotate(.15deg)}}
+@keyframes jitter{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(2px,-1px) rotate(-.6deg)}50%{transform:translate(-2px,1px) rotate(.6deg)}75%{transform:translate(1px,2px)}}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--dim);max-width:690px;margin:0 auto 30px}
+.lede b{color:var(--ink);font-weight:600}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* demo frame */
+.demo{margin:48px auto 0;max-width:1120px;position:relative}
+.demo::before{content:"";position:absolute;inset:8% 6% -4%;background:radial-gradient(closest-side,rgba(143,92,240,.45),transparent);filter:blur(40px);z-index:-1}
+.screen16{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#0e0918;box-shadow:0 40px 120px -30px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.025)}
+.screen16 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.democap{display:flex;justify-content:center;gap:10px 22px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--mute)}
+.democap b{color:var(--dim);font-weight:600}
+.democap a{color:var(--dim)}
+/* stat strip */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:64px auto 0;max-width:1120px}
+.strip div{background:var(--bg2);padding:20px 18px;text-align:center}
+.strip b{display:block;font-family:var(--mono);font-size:30px;font-weight:900;color:var(--ink);letter-spacing:-1px}
+.strip span{font-size:13.5px;color:var(--dim)}
+@media(max-width:760px){.strip{grid-template-columns:1fr 1fr}}
+/* sections */
+section{padding:96px 0;position:relative}
+section.alt{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--green);margin:0 0 12px}
+.sec-h{font-family:var(--mono);font-size:clamp(28px,3.8vw,46px);line-height:1.05;margin:0 0 14px;letter-spacing:-1px;font-weight:900}
+.sec-h .y{color:var(--red)}
+.sec-sub{color:var(--dim);margin:0 0 40px;font-size:17.5px;max-width:720px}
+.sec-sub b{color:var(--ink);font-weight:600}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r)}
+/* features */
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:960px){.feats{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.feats{grid-template-columns:1fr}}
+.feat{padding:22px 22px 24px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.feat:hover{border-color:var(--line2);transform:translateY(-2px)}
+.feat .ic{width:60px;height:55px;border-radius:12px;background:#0d0b14;border:1px solid var(--line);display:block;margin-bottom:16px}
+.feat h3{margin:0 0 8px;font-family:var(--mono);font-size:17px;letter-spacing:-.2px}
+.feat p{margin:0;color:var(--dim);font-size:15px}
+.feat p b{color:var(--ink);font-weight:600}
+.feat .pill{position:absolute;top:22px;right:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;padding:3px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--dim)}
+.feat .pill.mod{color:var(--green);border-color:rgba(57,255,136,.35);background:rgba(57,255,136,.06)}
+.feat .pill.skill{color:var(--gold);border-color:rgba(255,200,87,.35);background:rgba(255,200,87,.06)}
+.feat.wide{grid-column:span 2}
+@media(max-width:620px){.feat.wide{grid-column:auto}}
+.tiers{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tiers span{font-family:var(--mono);font-size:12px;padding:5px 10px;border-radius:8px;background:#0d0b14;border:1px solid var(--line)}
+.tiers span em{font-style:normal;color:var(--mute);margin-left:6px}
+.faces{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.faces figure{margin:0;text-align:center;font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+.faces img{width:54px;height:50px;border-radius:10px;background:#0d0b14;border:1px solid var(--line);display:block;margin-bottom:4px}
+/* VS */
+.vs{display:grid;grid-template-columns:1fr 64px 1fr;align-items:stretch}
+@media(max-width:900px){.vs{grid-template-columns:1fr}.vs .mid{padding:14px 0}}
+.fighter{padding:18px;display:flex;flex-direction:column;gap:14px}
+.fighter.r{border-color:rgba(255,77,94,.55);box-shadow:0 0 0 1px rgba(255,77,94,.25),0 20px 60px -30px rgba(255,77,94,.6)}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fname{font:800 17px var(--mono);letter-spacing:.5px}
+.fighter.r .fname{color:var(--red)}
+.tag{font:700 11px var(--mono);letter-spacing:1px;padding:4px 9px;border-radius:99px;background:#0d0b14;border:1px solid var(--line2);color:var(--dim)}
+.fighter.r .tag{background:rgba(255,77,94,.12);border-color:rgba(255,77,94,.45);color:#ffb3ba}
+.ko{position:absolute;right:-8px;top:-20px;font:900 30px var(--mono);color:var(--gold);text-shadow:0 0 24px rgba(255,200,87,.5),3px 3px 0 #000;transform:rotate(8deg);z-index:3}
+.screen{position:relative;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cover{position:absolute;inset:0;width:100%;height:100%;border:0;cursor:pointer;color:#fff;font:800 16px var(--mono);letter-spacing:2px;background-size:cover;background-position:center}
+.cover span{background:rgba(10,9,16,.78);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:11px 18px;transition:background .2s}
+.cover:hover span{background:var(--green);color:#04130a}
+.stats{display:flex;flex-direction:column;gap:9px;font:600 12px var(--mono);color:var(--dim)}
+.stat .bar{height:8px;background:#0d0b14;border-radius:99px;margin-top:5px;overflow:hidden}
+.stat .fill{height:100%;background:var(--line2);width:0;border-radius:99px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.fighter.r .stat .fill{background:linear-gradient(90deg,#ff4d5e,#ff9a5a)}
+.mid{display:flex;align-items:center;justify-content:center}
+.mid b{font:900 34px var(--mono);color:var(--gold);text-shadow:0 0 24px rgba(255,200,87,.4)}
+details.prompt{background:#0d0b14;border:1px solid var(--line);border-radius:10px;font-size:13px}
+details.prompt summary{cursor:pointer;padding:9px 12px;font:700 12px var(--mono);color:var(--gold)}
+details.prompt p{margin:0;padding:0 13px 13px;white-space:pre-wrap;font-family:var(--mono);line-height:1.55;color:var(--dim)}
+.verdict{margin-top:28px;padding:24px 26px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+@media(max-width:700px){.verdict{grid-template-columns:1fr}}
+.verdict img{width:120px;border-radius:14px;background:#0d0b14}
+.verdict h3{margin:0 0 6px;font:800 20px var(--mono);color:var(--gold)}
+.verdict p{margin:6px 0;color:var(--dim)}
+.verdict p b{color:var(--ink)}
+/* try it */
+.try{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.try{grid-template-columns:1fr}}
+.try .card{padding:20px}
+label.lbl{display:block;font:700 11.5px var(--mono);letter-spacing:1.5px;color:var(--mute);margin-bottom:9px}
+textarea{width:100%;min-height:150px;resize:vertical;background:#0d0b14;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:14px/1.55 var(--mono);transition:border-color .15s}
+textarea:focus{outline:0;border-color:var(--violet);box-shadow:0 0 0 3px rgba(143,92,240,.2)}
+.opts{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0}
+.seg{display:inline-flex;background:#0d0b14;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{font:700 12px var(--mono);background:transparent;color:var(--dim);border:0;padding:7px 12px;cursor:pointer;letter-spacing:.5px;border-radius:8px;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.tabs{display:flex;margin-bottom:18px;width:100%}.tabs button{flex:1;padding:9px 10px}
+.seg.r button.on[data-v="max"],.seg.r button.on[data-v="uncensored"]{background:rgba(255,77,94,.16);color:#ffb3ba;box-shadow:inset 0 0 0 1px rgba(255,77,94,.45)}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font:600 12px var(--mono);background:transparent;color:var(--dim);border:1px dashed var(--line2);border-radius:99px;padding:5px 12px;cursor:pointer;transition:all .15s}
+.chip:hover{color:var(--ink);border-color:var(--green);border-style:solid}
+.demo-tag{position:absolute;top:10px;left:10px;z-index:3;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;background:rgba(255,200,87,.14);color:var(--gold);padding:3px 8px;border:1px solid rgba(255,200,87,.4);border-radius:99px}
+.demo-note{margin:12px 0 0;padding:11px 13px;border:1px dashed rgba(255,200,87,.4);border-radius:10px;color:var(--dim);font-size:14px}
+.demo-note b{color:var(--gold)}.demo-note a{color:var(--green);font-weight:700;white-space:nowrap}
+.stage{position:relative;height:250px;background:radial-gradient(circle at 25% 75%,#2a1d48,#0b0714 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stage img{position:absolute;left:4%;bottom:0;height:82%;image-rendering:pixelated}
+.stage .box{position:absolute;left:38%;right:4%;top:12%;bottom:12%;background:rgba(20,18,29,.92);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;font:700 15px/1.45 var(--mono);overflow:auto}
+.stage .box::before{content:"";position:absolute;left:-14px;top:45%;border:7px solid transparent;border-right-color:var(--line2)}
+@media(max-width:520px){.stage{height:310px}.stage img{height:50%;left:50%;transform:translateX(-50%)}.stage .box{left:4%;right:4%;top:12%;bottom:auto;max-height:36%}.stage .box::before{display:none}}
+.stage.shake .box{animation:jitter .1s infinite}
+.stage.flash::after{content:"";position:absolute;inset:0;background:rgba(255,40,60,.14);pointer-events:none}
+.box code,.full code{color:var(--green);background:#0d0b14;padding:0 5px;border-radius:4px;font-weight:400}
+.full{margin-top:14px;background:#0d0b14;border:1px solid var(--line);border-radius:12px;padding:13px;font:14px/1.6 var(--mono);max-height:220px;overflow:auto;white-space:pre-wrap;color:var(--dim)}
+.full:empty{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.note{font-size:12.5px;color:var(--mute)}
+.note b{color:var(--dim)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--green);color:#04130a;font:800 13px var(--mono);padding:11px 18px;border-radius:12px;box-shadow:0 12px 40px -8px rgba(57,255,136,.6);transition:transform .25s cubic-bezier(.2,.9,.3,1.2);z-index:200}
+.toast.show{transform:translateX(-50%) translateY(0)}
+/* how */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.steps{grid-template-columns:1fr}}
+.step{padding:22px}
+.step .n{font:900 13px var(--mono);color:var(--green);letter-spacing:2px}
+.step h3{margin:6px 0 8px;font:800 18px var(--mono)}
+.step p{margin:0;color:var(--dim);font-size:15px}
+.step pre{background:#0d0b14;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:12.5px/1.55 var(--mono);white-space:pre-wrap;margin:14px 0 0;color:var(--ink)}
+.step pre .k{color:var(--gold);font-weight:700}
+/* install */
+.inst{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+@media(max-width:900px){.inst{grid-template-columns:1fr}}
+.inst .card{padding:22px;display:flex;flex-direction:column;gap:14px}
+.inst h3{margin:0;font:800 18px var(--mono);display:flex;align-items:center;gap:10px}
+.inst p{margin:0;color:var(--dim);font-size:15px}
+.cmd{background:#0d0b14;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:13.5px/1.7 var(--mono);overflow-x:auto;white-space:pre}
+.cmd .c{color:var(--mute)}
+.soon{font-family:var(--mono);font-size:10.5px;letter-spacing:1px;padding:3px 8px;border-radius:99px;color:var(--gold);border:1px solid rgba(255,200,87,.4);background:rgba(255,200,87,.06)}
+.inst ul{margin:0;padding-left:18px;color:var(--dim);font-size:15px}
+.inst li{margin:3px 0}
+.inst>*,.try>*,.vs>*,.feats>*,.steps>*{min-width:0}
+footer{border-top:1px solid var(--line);padding:40px 0 56px;color:var(--mute);font-size:13px;text-align:center}
+footer img{width:72px;display:block;margin:0 auto 12px}
+footer .motion{margin-top:14px;font-family:var(--mono);font-size:11.5px;letter-spacing:1px;background:transparent;color:var(--dim);border:1px solid var(--line2);border-radius:99px;padding:6px 12px;cursor:pointer}
+footer .motion:hover{color:var(--ink);border-color:var(--green)}
+body.calm *{animation:none!important;transition:none!important}
+/* feature row */
+#features{padding:56px 0 64px}
+.feats4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.feats4{grid-template-columns:1fr 1fr}}
+.f4{padding:18px 18px 20px}
+.f4 b{display:block;font-family:var(--mono);font-size:15px;margin-bottom:4px}
+.f4 span{color:var(--dim);font-size:14.5px}
+/* face carousel: one face, centered, crossfading from mood to mood */
+.car{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:30px}
+.car-stage{position:relative;width:360px;height:330px;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 65%,#2a1d48,#0d0b14 72%);border:1px solid var(--line);box-shadow:0 30px 80px -40px var(--c,#39ff88);transition:box-shadow .8s ease}
+@media(max-width:560px){.car-stage{width:264px;height:242px}}
+.car-face{--k:3;position:absolute;left:50%;top:50%;width:calc(120px*var(--k));height:calc(110px*var(--k));margin:calc(-55px*var(--k)) 0 0 calc(-60px*var(--k));
+  background-repeat:no-repeat;image-rendering:pixelated;background-size:calc(120px*var(--k)*var(--n)) calc(110px*var(--k));
+  animation:sheet var(--d) steps(var(--n)) infinite;opacity:0;transform:scale(.97);transition:opacity .65s ease,transform .65s ease}
+@media(max-width:560px){.car-face{--k:2.2}}
+.car-face.in{opacity:1;transform:none}
+.car-face.out{opacity:0;transform:scale(1.03)}
+@keyframes sheet{from{background-position:0 0}to{background-position:calc(-120px*var(--k)*var(--n)) 0}}
+.car-stage.shake .car-face.in{animation:sheet var(--d) steps(var(--n)) infinite,jitter .12s infinite}
+.car-text{margin-top:22px;transition:opacity .25s ease,transform .25s ease}
+.car-text.swap{opacity:0;transform:translateY(6px)}
+.car-tag{font:900 40px/1 var(--mono);letter-spacing:-1px;margin-bottom:8px;transition:color .5s}
+.car-when{color:var(--dim);font-size:16px;margin:0 0 8px}
+.car-line{font:700 17px/1.45 var(--mono);margin:0;min-height:1.45em}
+.car-dots{display:flex;gap:8px;margin-top:20px}
+.car-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:var(--line2);cursor:pointer;transition:width .4s ease,background .4s ease}
+.car-dots button.on{width:26px;background:var(--c,var(--green))}
+/* small bits */
+.punch{margin:26px auto 0;max-width:760px;text-align:center;color:var(--dim);font-size:16.5px}
+.punch b{color:var(--gold)}
+.getit{padding:24px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+@media(max-width:820px){.getit{grid-template-columns:1fr}}
+.getit-l .note{margin:12px 0 0;max-width:300px}
+.getit-r{display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-width:0}
+.getit-r .cmd{width:100%}
+footer p{margin:4px 0}
+footer .built{color:var(--dim);font-size:14px;margin-bottom:10px}
+footer .built b{color:var(--green);font-family:var(--mono)}
+.getit>*{min-width:0}
+/* the hero text fades out as the page glides to the video (and back in on the way up), driven by scroll
+   position, so nothing bright, like the green button's glow, smears across the blurred nav mid-glide */
+.hero .kicker,.hero h1,.hero .lede,.hero .ctas{opacity:calc(1 - var(--hp,0));transform:translateY(calc(var(--hp,0) * -24px));will-change:opacity,transform}
+.lede b{white-space:nowrap}   /* "Every requirement survives." always stays together on one line */
+/* scroll reveal: the demo waits below the fold; the first scroll glides it into frame */
+.demo{max-width:min(1120px,calc((100vh - 170px) * 16 / 9));transition:opacity .9s cubic-bezier(.65,0,.35,1),transform .9s cubic-bezier(.65,0,.35,1)}
+.snap .demo:not(.shown){opacity:0;transform:translateY(90px) scale(.94)}
+.hint{position:fixed;left:50%;bottom:26px;z-index:40;transform:translateX(-50%);display:none;align-items:center;gap:8px;font:800 12px var(--mono);letter-spacing:1.5px;color:var(--dim);background:rgba(20,18,29,.8);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:99px;padding:9px 16px;cursor:pointer;transition:opacity .5s,transform .5s,color .2s}
+.hint:hover{color:var(--ink);border-color:var(--green)}
+.hint i{font-style:normal;color:var(--green);display:inline-block;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.snap .hint{display:inline-flex}
+.hint.gone{opacity:0;transform:translateX(-50%) translateY(12px);pointer-events:none}
+/* scroll-in */
+.rise{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.rise.in{opacity:1;transform:none}
+body.calm .rise{opacity:1;transform:none}
+</style>
+</head>
+<body class="shake-on">
+<nav><div class="wrap">
+  <a class="logo" href="#"><img class="px" src="assets/swarmlord/swarmlord_face_yell.png" alt="">RAGE<span>-</span>PROMPTER</a>
+  <div class="links">
+    <a href="#faces">Faces</a><a href="#vs">Clean vs Rage</a><a href="#try">Try it</a>
+    <a class="btn sm green" href="downloads/rage-prompter.zip" download>&#11015; GET IT</a>
+  </div>
+</div></nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker"><i></i>CLAUDE SKILL + CHAT-BAR MOD</span>
+    <h1>YOUR PROMPTS ARE<br><span class="y">TOO POLITE.</span></h1>
+    <p class="lede">SWARMLORD yells your prompt at the AI before it codes. <b>Every requirement survives.</b></p>
+    <div class="ctas">
+      <a class="btn green" href="downloads/rage-prompter.zip" download>&#11015; DOWNLOAD THE SKILL</a>
+      <a class="btn dark" href="#try">&#9654; TRY IT</a>
+    </div>
+    <div class="demo">
+      <div class="screen16"><iframe id="demoFrame" src="demo/?embed" title="RAGE-PROMPTER demo: SWARMLORD rants a double jump and a boss fight at the agent" loading="eager"></iframe></div>
+      <div class="democap"><span>Mock-up app. Real features.</span><a href="demo/" target="_blank" rel="noopener">Full screen ↗</a><a id="mp4" href="assets/rage-prompter-demo.mp4" download hidden>MP4 ↓</a></div>
+    </div>
+    <button class="hint" id="hint" type="button"><i>&#9660;</i> WATCH HIM COOK</button>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="feats4">
+      <div class="card f4 rise"><b>Always rage</b><span>Every message gets ranted first.</span></div>
+      <div class="card f4 rise"><b>Side panel</b><span>Long rants get room to breathe.</span></div>
+      <div class="card f4 rise"><b>Reacts to the work</b><span>Rage on fails. Hype on passing tests.</span></div>
+      <div class="card f4 rise"><b>Right model</b><span>Haiku, Sonnet or Opus by prompt size.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="faces" class="alt">
+  <div class="wrap">
+    <h2 class="sec-h" style="text-align:center">SEVEN MOODS. <span class="y">ZERO CHILL.</span></h2>
+    <div class="car" id="car">
+      <div class="car-stage" id="carStage"></div>
+      <div class="car-text" id="carText">
+        <div class="car-tag" id="carTag"></div>
+        <p class="car-when" id="carWhen"></p>
+        <p class="car-line" id="carLine"></p>
+      </div>
+      <div class="car-dots" id="carDots"></div>
+    </div>
+  </div>
+</section>
+
+<section id="vs" class="alt">
+  <div class="wrap">
+        <h2 class="sec-h">SAME AI. SAME SPEC. <span class="y">ONE GOT YELLED AT.</span></h2>
+    <p class="sec-sub">Same coin-catcher spec, two fresh agents. Play both.</p>
+    <div class="vs">
+      <div class="card fighter rise">
+        <div class="fhead"><span class="fname">CLEAN PROMPT</span><span class="tag">78 WORDS</span></div>
+        <div class="screen"><button class="cover" data-src="games/clean.html" style="background-image:url(assets/clean.gif)"><span>&#9654; PLAY</span></button></div>
+        <div class="stats">
+          <div class="stat">LINES OF CODE: 144<div class="bar"><div class="fill" data-w="23"></div></div></div>
+          <div class="stat">GAME FEEL: flat<div class="bar"><div class="fill" data-w="12"></div></div></div>
+          <div class="stat">PLAYTESTED ITSELF: no<div class="bar"><div class="fill" data-w="0"></div></div></div>
+        </div>
+        <details class="prompt"><summary>READ THE PROMPT</summary><p>Make a simple browser game in a single HTML file with no external libraries. Use a canvas. The player moves a basket left and right at the bottom of the screen with the arrow keys, A/D, or the mouse, and catches falling coins. Each coin is worth 1 point. Coins fall faster as the score goes up. Missing 3 coins ends the game. Show the score and lives on screen, and a game-over screen with a restart button.</p></details>
+      </div>
+      <div class="mid"><b>VS</b></div>
+      <div class="card fighter r rise" style="position:relative">
+        <div class="ko">K.O.!</div>
+        <div class="fhead"><span class="fname">RAGE PROMPT</span><span class="tag">284 WORDS &middot; UNCENSORED</span></div>
+        <div class="screen"><button class="cover" data-src="games/rage_uncensored.html" style="background-image:url(assets/rage_uncensored.gif)"><span>&#9654; PLAY</span></button></div>
+        <div class="stats">
+          <div class="stat">LINES OF CODE: 632<div class="bar"><div class="fill" data-w="100"></div></div></div>
+          <div class="stat">GAME FEEL: juicy (particles, shake, streaks, chimes)<div class="bar"><div class="fill" data-w="92"></div></div></div>
+          <div class="stat">PLAYTESTED ITSELF: yes, and fixed a bug<div class="bar"><div class="fill" data-w="100"></div></div></div>
+        </div>
+        <details class="prompt"><summary>READ THE PROMPT</summary><p>Okay okay okay, hold on. Hold on. Chat, watch this. I want you to make a game, okay? A simple browser game. Single HTML file. ONE file. And no external libraries. NONE. ZERO. I don&#x27;t give a shit how good the library is, NO LIBRARIES. Use a canvas, right? So like, um, the player is a basket, at the bottom of the screen, and you move it left and right with the arrow keys, A/D, or the mouse. Arrow keys, A/D, mouse. ALL THREE. And there&#x27;s coins falling, and you catch the falling coins, you know what I mean? Each coin is worth 1 point. ONE POINT. And then, and then, as the score goes up the coins fall FASTER. Faster and faster. And if you miss 3 coins, the game ends. Three. Not four. THREE. Show the score and the lives on screen, and a game-over screen with a restart button. A RESTART BUTTON. If there&#x27;s no fucking restart button you&#x27;re FIRED. No no no, you&#x27;re rehired, sorry. But listen. LISTEN. It&#x27;s simple, okay, but GOOD simple. I want to FEEL it when I catch a coin. Like, JUICY, you know what I mean? And when I miss one I want to feel BAD. And make it look clean, like a real game, not some AI slop bullshit that looks like a spreadsheet. Polish it like it&#x27;s going on Steam tomorrow. And then, and then, launch it and PLAY IT YOURSELF before you tell me it&#x27;s done. Think about the dumb stuff too, like what if I spam restart, what if I move the mouse off the screen. Nope. Nope. NO FUCKING BUGS. Just lock in. SWARM IT. MAKE NO MISTAKES. SEND IT.</p></details>
+      </div>
+    </div>
+    <p class="punch">The win isn't the yelling. It's the <b>standards</b> he yells: "I want to FEEL it." "PLAY IT YOURSELF before you say done."</p>
+  </div>
+</section>
+
+<section id="try">
+  <div class="wrap">
+        <h2 class="sec-h">TRY IT. <span class="y">BE POLITE.</span></h2>
+    <p class="sec-sub">A quick browser demo with no AI and nothing sent anywhere. The real skill writes a fresh rant every time.</p>
+    <div class="try">
+      <div class="card">
+        <div class="seg tabs" id="mode"><button data-v="rage" class="on">&#128293; RAGE-IFY</button><button data-v="script">&#128203; PASTE FROM CLAUDE</button></div>
+        <div id="modeRage">
+        <label class="lbl" for="inp">YOUR CLEAN PROMPT</label>
+        <textarea id="inp" spellcheck="false">Make a Roblox obby in Luau with 10 stages. Save each player's stage with DataStoreService so they keep progress when they rejoin. Touching lava respawns the player at their last checkpoint.</textarea>
+        <div class="examples">
+          <button class="chip" data-ex="Make a Roblox obby in Luau with 10 stages. Save each player's stage with DataStoreService so they keep progress when they rejoin. Touching lava respawns the player at their last checkpoint.">Roblox obby</button>
+          <button class="chip" data-ex="In Unreal Engine 5.9, add a dash ability to BP_PlayerCharacter. Pressing Shift dashes 600 units forward with a 2 second cooldown. Show the cooldown on the HUD. Do not change the existing jump.">Unreal 5.9 dash</button>
+          <button class="chip" data-ex="Build a three.js game where you drive a low-poly car around a small island and collect 20 gems. Use WASD to drive. Keep it running at 60 FPS on a normal laptop.">three.js car game</button>
+          <button class="chip" data-ex="Add a double jump to my Godot 4 platformer in scripts/player.gd. Keep the jump feel tight and make sure it still works with coyote time.">Godot double jump</button>
+        </div>
+        <div class="opts">
+          <div><label class="lbl">VOLUME</label><div class="seg r" id="lvl"><button data-v="mild">MILD</button><button data-v="full" class="on">FULL</button><button data-v="max">MAX</button></div></div>
+          <div><label class="lbl">SWEARING</label><div class="seg r" id="sw"><button data-v="clean">CLEAN</button><button data-v="bleeped" class="on">[ __ ]</button><button data-v="uncensored">UNCENSORED</button></div></div>
+        </div>
+        <div class="row">
+          <button class="btn red" id="go">&#128293; RAGE IT</button>
+          <button class="btn dark sm" id="reroll">&#8635; RE-ROLL</button>
+        </div>
+        </div>
+        <div id="modeScript" hidden>
+          <label class="lbl" for="scr">A SCRIPT FROM THE REAL SKILL</label>
+          <textarea id="scr" spellcheck="false" placeholder="[think] okay okay okay, hold on.&#10;[yell] LOCK IN. MAKE NO MISTAKES."></textarea>
+          <p class="note">Paste a <code>rage</code> block from the real skill and SWARMLORD acts it out.</p>
+          <div class="row"><button class="btn red" id="playScr">&#9654; PLAY IT</button><button class="btn dark sm" id="sampleScr">LOAD SAMPLE</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <label class="lbl">SWARMLORD READS IT</label>
+        <div class="stage" id="stage"><span class="demo-tag">WEB DEMO · NO AI</span><img id="stImg" class="px" src="assets/swarmlord/swarmlord_idle.gif" alt="SWARMLORD"><div class="box" id="stBox">press RAGE IT. chat, watch this.</div></div>
+        <div class="full" id="full" aria-live="polite"></div>
+        <div class="row">
+          <button class="btn sm" id="copy">&#128203; COPY RANT</button>
+          <button class="btn sm dark" id="share">SHARE ON X</button>
+          <button class="btn sm dark" id="replay">&#9654; REPLAY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2 class="sec-h">GET IT. <span class="y">LOCK IN.</span></h2>
+    <div class="card getit">
+      <div class="getit-l">
+        <a class="btn green" href="downloads/rage-prompter.zip" download>&#11015; DOWNLOAD RAGE-PROMPTER.ZIP</a>
+        <p class="note">4 MB. Works in Claude Code and anywhere Claude Skills run. Chat-bar mod coming soon.</p>
+      </div>
+      <div class="getit-r">
+        <div class="cmd" id="cmd"><span class="c"># unzip into your skills folder</span>
+unzip rage-prompter.zip -d ~/.claude/skills/
+<span class="c"># then tell Claude</span>
+rage-prompt this: add a double jump</div>
+        <button class="btn dark sm" id="copyCmd">&#128203; COPY</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <img class="px" src="assets/swarmlord/swarmlord_hype.gif" alt="">
+  <p class="built">This site was built with <b>RAGE-PROMPTER</b>. No AIs were harmed. Several were yelled at.</p>
+  <p>Parody inspired by xQc's vibe-coding streams. Not affiliated with xQc. SWARMLORD is an original character.</p>
+  <button class="motion" id="motion" type="button"></button>
+</footer>
+<div class="toast" id="toast">COPIED. SEND IT.</div>
+
+<script src="rage-engine.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let motionPref = null; try { motionPref = localStorage.getItem("rp_motion"); } catch (e) {}
+const reduce = motionPref === "off";   // always animate unless the visitor pressed CALM
+if (reduce) document.body.classList.add("calm");
+{ const b = document.getElementById("motion");
+  b.textContent = reduce ? "▶ ANIMATE THE PAGE" : "⏸ CALM MODE";
+  b.title = reduce ? "Play SWARMLORD's animations" : "Stop animations and shaking";
+  b.onclick = () => { try { localStorage.setItem("rp_motion", reduce ? "on" : "off"); } catch (e) {} location.reload(); }; }
+const IMG = t => "assets/swarmlord/swarmlord_" + t + (reduce ? ".png" : ".gif");
+if (reduce) document.body.classList.remove("shake-on");
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1600); }
+
+/* ---------------- try it: in-browser rage-ifier ---------------- */
+let level = "full", swearing = "bleeped", seed = 0, lines = [], playTimer = null;
+function seg(id, set){ $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
+  $(id).querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); set(b.dataset.v); run(); }); }
+seg("lvl", v => level = v); seg("sw", v => swearing = v);
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("inp").value = c.dataset.ex; seed = 0; run(); });
+function run(){
+  const out = RageEngine.rage($("inp").value, { intensity: level, swearing, seed });
+  lines = out.lines;
+  $("full").innerHTML = lines.map(l => md(l.text)).join(" ");
+  play();
+}
+function play(){
+  clearTimeout(playTimer); let i = 0;
+  const step = () => {
+    if (i >= lines.length) { $("stImg").src = IMG("idle"); $("stage").className = "stage"; return; }
+    const {tag, text} = lines[i++];
+    $("stImg").src = IMG(tag); $("stBox").innerHTML = md(text);
+    $("stage").className = "stage" + (!reduce && tag==="rage" ? " shake flash" : !reduce && tag==="yell" ? " shake" : "");
+    playTimer = setTimeout(step, Math.min(3200, 900 + text.length * 32));
+  };
+  step();
+}
+/* paste-from-Claude mode: play a tagged script from the real skill */
+const TAGS = ["idle","mumble","think","hype","yell","rage","fired"];
+const SAMPLE = "[think] okay okay okay, hold on. hold on.\n[mumble] so like, um, `fetchUser()` in `api/users.ts`, right? it's returning `undefined` on a 404.\n[rage] WHAT?! WHAT IS THAT?!\n[mumble] I want you to make it throw a `NotFoundError` instead, you know what I mean?\n[yell] AND A UNIT TEST FOR THE 404 CASE. THE 404 CASE.\n[fired] if you forget the test you're DEMOTED. no no, you're fine, you're fine.\n[yell] LOCK IN. MAKE NO MISTAKES.\n[hype] send it. let him cook.";
+function guessTag(t){
+  const letters = t.replace(/`[^`]*`/g,"").replace(/[^A-Za-z]/g,""); const caps = letters.replace(/[^A-Z]/g,"").length / Math.max(1, letters.length);
+  if (/fired|demot|rehired/i.test(t)) return "fired"; if (caps > .7 && /[!?]{2,}|WHAT/.test(t)) return "rage"; if (caps > .5) return "yell";
+  if (/cook|send it|boom|not bad|peak/i.test(t)) return "hype"; if (/hold on|wait|you know what i mean/i.test(t)) return "think"; return "mumble";
+}
+function parseScript(src){
+  const out = [];
+  for (const raw of src.replace(/```(rage)?/g,"").split(/\n+/)) {
+    const line = raw.trim(); if (!line || /^paste into/i.test(line) || /^send it\?/i.test(line)) continue;
+    const m = line.match(/^\[(\w+)\]\s*(.*)$/);
+    if (m && TAGS.includes(m[1].toLowerCase())) { out.push({tag: m[1].toLowerCase(), text: m[2]}); continue; }
+    for (const part of (line.match(/[^.!?]+[.!?]*/g) || [line])) { const p = part.trim(); if (p) out.push({tag: guessTag(p), text: p}); }
+  }
+  return out;
+}
+$("mode").querySelectorAll("button").forEach(b => b.onclick = () => {
+  $("mode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  $("modeRage").hidden = b.dataset.v !== "rage"; $("modeScript").hidden = b.dataset.v !== "script";
+});
+$("sampleScr").onclick = () => { $("scr").value = SAMPLE; };
+$("playScr").onclick = () => {
+  if (!$("scr").value.trim()) $("scr").value = SAMPLE;
+  lines = parseScript($("scr").value);
+  $("full").innerHTML = lines.map(l => md(l.text)).join(" ");
+  play(); $("stage").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "nearest"});
+};
+$("go").onclick = () => { seed = 0; run(); $("stage").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "nearest"}); };
+$("reroll").onclick = () => { seed++; run(); };
+$("replay").onclick = play;
+$("copy").onclick = () => { if (!lines.length) run(); navigator.clipboard.writeText(lines.map(l=>l.text).join(" ")).then(()=>toast("COPIED. SEND IT.")); };
+$("share").onclick = () => {
+  if (!lines.length) run();
+  const best = lines.filter(l => l.tag==="yell"||l.tag==="rage").map(l=>l.text.replace(/`/g,""))[0] || "MAKE NO MISTAKES.";
+  const text = `I put my prompt through RAGE-PROMPTER and it said: "${best.slice(0,140)}"`;
+  window.open("https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(location.href.split("#")[0]), "_blank", "noopener");
+};
+/* face carousel: each mood's own sprite sheet, played frame-exact with CSS steps */
+const MOODS = [
+  ["idle","#8b8b93","Waiting for your next prompt.","..."],
+  ["mumble","#c9c4dd","Stalling. Thinking out loud.","okay so, uh... double jump. right now."],
+  ["think","#7cc4ff","Working it out, and while the agent works.","wait. wait wait wait. you following me?"],
+  ["yell","#ffb347","Hard requirements, in CAPS.","NO FLOATY MOON GARBAGE!"],
+  ["rage","#ff4d5e","Peak volume. Also: a failed tool call.","WHAT ARE YOU DOING?!"],
+  ["fired","#ff3b6b","Fires the agent. Rehires it instantly.","you're fired. ...okay, rehired."],
+  ["hype","#39ff88","Tests pass, the agent finishes, time to cook.","MEGA COOK."]
+];
+const SHEET = {idle:[84,180],mumble:[8,130],think:[12,220],yell:[12,90],rage:[12,80],fired:[16,110],hype:[8,120]};
+const ART_V = 2;   // bump when the sprite sheets are rebuilt (cache-buster)
+MOODS.forEach(m => { const i = new Image(); i.src = `demo/sheets/${m[0]}.png?v=${ART_V}`; });
+let mi = -1, carTimer = null, carHold = false;
+const FADE_MS = 650, HOLD_MS = 750, SLIDE_MS = FADE_MS + HOLD_MS;   // fade in, then hold 0.75 s
+MOODS.forEach((m, i) => { const b = document.createElement("button"); b.type = "button";
+  b.setAttribute("aria-label", "Show the " + m[0] + " face"); b.onclick = () => showMood(i); $("carDots").appendChild(b); });
+function showMood(i){
+  const next = (i + MOODS.length) % MOODS.length; if (next === mi) return; mi = next;
+  const [tag, col, when, line] = MOODS[mi]; const [n, ms] = SHEET[tag];
+  // crossfade: the new face fades in over the old one, which fades out and is removed
+  const stage = $("carStage");
+  stage.querySelectorAll(".car-face").forEach(o => { o.classList.remove("in"); o.classList.add("out"); setTimeout(() => o.remove(), FADE_MS + 50); });
+  const f = document.createElement("div"); f.className = "car-face";
+  f.style.cssText = `--n:${n};--d:${n*ms}ms;background-image:url(demo/sheets/${tag}.png?v=${ART_V})` + (reduce ? ";animation:none" : "");
+  stage.appendChild(f); void f.offsetWidth; f.classList.add("in");
+  stage.classList.toggle("shake", !reduce && tag === "rage");
+  $("car").style.setProperty("--c", col);
+  // text dips out, swaps, and comes back
+  const tx = $("carText"); tx.classList.add("swap");
+  setTimeout(() => { $("carTag").textContent = tag.toUpperCase(); $("carTag").style.color = col;
+    $("carWhen").textContent = when; $("carLine").textContent = line; $("carLine").style.color = col; tx.classList.remove("swap"); }, 250);
+  [...$("carDots").children].forEach((b, k) => b.classList.toggle("on", k === mi));
+  schedule();
+}
+function schedule(){ clearTimeout(carTimer); if (!reduce && !carHold) carTimer = setTimeout(() => showMood(mi + 1), SLIDE_MS); }
+showMood(0);
+/* scroll reveal: at the top only the headline shows. The first scroll down glides the page until the demo
+   fits the screen, eases it in and starts it from frame one; scrolling up from it runs the same move back. */
+// a refresh always starts at the top (no restored position, no #section jump)
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+const hadHash = !!location.hash;
+if (hadHash) history.replaceState(null, "", location.pathname + location.search);
+window.scrollTo({ top: 0, behavior: "instant" });
+if (hadHash) addEventListener("load", () => window.scrollTo({ top: 0, behavior: "instant" }));   // the browser's own #jump comes after this script
+const demoEl = document.querySelector(".demo"), frame = $("demoFrame"), hint = $("hint");
+const snapOn = !reduce;
+if (snapOn) { document.body.classList.add("snap"); frame.src = "demo/?embed&wait"; }
+const NAV = 62, GLIDE_MS = 900;
+let shown = false, anim = null, locked = false, idleT = null;
+const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // same curve as the CSS fade
+const docTop = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };  // ignores the hidden state's transform
+function videoY(){ const h = demoEl.offsetHeight, room = innerHeight - NAV; return Math.max(0, Math.round(docTop(demoEl) - NAV - Math.max(12, (room - h) / 2))); }
+function whenDemo(cb){ let d = null; try { d = frame.contentWindow.__demo; } catch (e) {} if (d && d.ready) cb(d); else setTimeout(() => whenDemo(cb), 80); }
+function setShown(v){
+  if (shown === v) return; shown = v;
+  demoEl.classList.toggle("shown", v); hint.classList.toggle("gone", v);
+  whenDemo(d => shown ? d.play() : d.hold());
+}
+// after a glide, ignore input for a fixed GRACE_MS (more scrolling does not extend it), so a gesture that
+// keeps going picks up smooth scrolling right away instead of waiting for the fingers to lift
+const GRACE_MS = 200;
+function unlockLater(){ clearTimeout(idleT); idleT = setTimeout(() => { if (!anim) { locked = false; coast = true; coastH = []; coastStart = performance.now(); } }, GRACE_MS); }
+// trackpad momentum after a glide shows up as wheel steps that keep shrinking: keep ignoring those ("coasting"),
+// but a step that grows again (a fresh push) or a mouse-wheel notch scrolls right away
+// Momentum always shrinks: compare the last 4 steps with the 4 before them. If they stopped shrinking, a finger
+// is still on the pad. The last dribbles of momentum (steps of 1-2 px) never count as a finger.
+let coast = false, coastA = Infinity, coastT = 0, coastStart = 0, coastH = [];
+function coasting(e){
+  const a = Math.abs(e.deltaY), now = performance.now();
+  if (!coast) { coastA = a; coastT = now; return false; }
+  coastH.push(a); if (coastH.length > 8) coastH.shift();
+  const sum = arr => arr.reduce((x, y) => x + y, 0);
+  const steady = coastH.length === 8 && a > 2 && sum(coastH.slice(4)) >= sum(coastH.slice(0, 4));
+  if (now - coastT > 150 || now - coastStart > 3000 || a >= 50 || a > coastA * 1.15 || steady) {
+    coast = false; coastH = []; coastA = a; coastT = now; return false;
+  }
+  coastA = a; coastT = now; return true;
+}
+const setLock = v => document.documentElement.classList.toggle("lock", v);
+function measureBar(){ const h = document.documentElement, was = h.classList.contains("lock"); h.classList.remove("lock");
+  h.style.setProperty("--sbw", (innerWidth - h.clientWidth) + "px"); h.classList.toggle("lock", was); }
+function syncLock(){ setLock(!!anim || scrollY < videoY() - 2); }   // locked anywhere above the video
+/* below the video: a calmer wheel. Each wheel tick moves the page SCROLL_SPEED of the browser's distance,
+   eased toward its target, so a touchpad flick or a mouse notch both feel smooth and unhurried. */
+const SCROLL_SPEED = .6, EASE_RATE = 12;   // EASE_RATE: higher = snappier catch-up
+let smTarget = null, smRaf = null, smLast = 0;
+function stopSmooth(){ cancelAnimationFrame(smRaf); smRaf = null; smTarget = null; }
+function smoothBy(dy){
+  const max = document.documentElement.scrollHeight - innerHeight;
+  smTarget = Math.max(0, Math.min(max, (smTarget ?? scrollY) + dy * SCROLL_SPEED));
+  if (smRaf) return;
+  smLast = performance.now();
+  let setY = scrollY;
+  const step = now => {
+    // something else moved the page (a jump, a link, a scroll inside a frame): let it win, don't drag it back
+    if (Math.abs(scrollY - setY) > 2) { stopSmooth(); return; }
+    const k = 1 - Math.exp(-EASE_RATE * Math.min(.05, (now - smLast) / 1000)); smLast = now;
+    const y = scrollY + (smTarget - scrollY) * k;
+    // within a pixel: land exactly and stop (the browser rounds positions, so easing alone never arrives)
+    if (Math.abs(smTarget - y) < 1) { window.scrollTo({ top: Math.round(smTarget), behavior: "instant" }); stopSmooth(); return; }
+    window.scrollTo({ top: y, behavior: "instant" }); setY = scrollY;
+    smRaf = requestAnimationFrame(step);
+  };
+  smRaf = requestAnimationFrame(step);
+}
+function glide(to, ms = GLIDE_MS){
+  stopSmooth(); cancelAnimationFrame(anim); locked = true; coast = false; setLock(true);
+  const from = scrollY, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms);
+    window.scrollTo({ top: from + (to - from) * easeIO(k), behavior: "instant" });
+    if (k < 1) anim = requestAnimationFrame(step); else { anim = null; syncLock(); unlockLater(); }
+  };
+  anim = requestAnimationFrame(step);
+}
+function go(dir){ if (dir > 0) { setShown(true); glide(videoY()); } else { setShown(false); glide(0); } }
+function decide(dir){        // true when the snap handles this input
+  const V = videoY();
+  if (dir > 0 && scrollY < V - 4) { go(1); return true; }
+  if (dir < 0 && scrollY > 0 && scrollY <= V + 4) { go(-1); return true; }
+  return false;
+}
+if (snapOn) {
+  if (scrollY > 30) { demoEl.style.transition = "none"; setShown(true); void demoEl.offsetWidth; demoEl.style.transition = ""; }
+  hint.onclick = () => go(1);
+  // the same input handling for the page and for the demo's own frame (the mouse is usually over the video)
+  const onWheel = e => {
+    if (e.ctrlKey) return;
+    if (anim || locked) { e.preventDefault(); coastA = Math.abs(e.deltaY); coastT = performance.now(); return; }
+    if (coasting(e)) { e.preventDefault(); return; }
+    if (Math.abs(e.deltaY) < 1 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (decide(Math.sign(e.deltaY))) { e.preventDefault(); return; }
+    if (innerScroll(e.target, e.deltaY)) return;     // a text box or list that can still scroll gets the wheel
+    if (e.cancelable) { e.preventDefault(); smoothBy(e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1)); }
+  };
+  let ty = null;
+  const onTouchStart = e => { ty = e.touches[0].clientY; };
+  const onTouchMove = e => {
+    if (anim || locked) { e.preventDefault(); return; }
+    if (ty === null) return;
+    const dy = ty - e.touches[0].clientY; if (Math.abs(dy) < 10) return;
+    if (decide(Math.sign(dy))) { e.preventDefault(); ty = null; }
+  };
+  const onTouchEnd = () => { ty = null; };
+  const onKey = e => {
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+    const down = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
+    const up = ["ArrowUp", "PageUp", "Home"].includes(e.key) || (e.key === " " && e.shiftKey);
+    if (!down && !up) return;
+    if (anim) { e.preventDefault(); return; }
+    if (decide(down ? 1 : -1)) e.preventDefault();
+  };
+  function innerScroll(el, dy){
+    for (let n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1)
+        if (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true;
+    }
+    return false;
+  }
+  // the playable games are frames too: hand their wheel to the page (their keys and touch stay theirs)
+  window.__bindWheel = w => { try { w.addEventListener("wheel", onWheel, { passive: false }); } catch (e) {} };
+  const bindInput = w => {
+    w.addEventListener("wheel", onWheel, { passive: false });
+    w.addEventListener("touchstart", onTouchStart, { passive: true });
+    w.addEventListener("touchmove", onTouchMove, { passive: false });
+    w.addEventListener("touchend", onTouchEnd, { passive: true });
+    w.addEventListener("keydown", onKey);
+  };
+  bindInput(window);
+  const bindFrame = () => { try { bindInput(frame.contentWindow); } catch (e) {} };
+  frame.addEventListener("load", bindFrame);
+  if (frame.contentDocument && frame.contentDocument.readyState === "complete") bindFrame();
+  // scrollbar drags, nav links, find-in-page: keep the video's state in step with where the page is
+  // a gesture that began as a normal scroll below the video can't be cancelled by the page, so it can carry
+  // on into the locked stretch: the moment it crosses in, lock the page (which stops it) and glide instead
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, dir = Math.sign(y - lastY); lastY = y;
+    if (anim) return;
+    if (y > 2 && y < videoY() - 4) { go(dir < 0 ? -1 : 1); return; }
+    if (!shown && y > 30) setShown(true); else if (shown && y < 2) setShown(false);
+    syncLock();
+  }, { passive: true });
+  addEventListener("resize", () => { measureBar(); if (!anim) syncLock(); heroFade(); });
+  // hero fade: 0 at the top, fully faded a little before the video arrives (eased, so it starts gently)
+  const heroEl = document.querySelector(".hero");
+  function heroFade(){ const V = videoY() || 1, x = Math.min(1, Math.max(0, scrollY / (V * .8)));
+    heroEl.style.setProperty("--hp", (x * x * (3 - 2 * x)).toFixed(3)); }
+  addEventListener("scroll", heroFade, { passive: true }); heroFade();
+  // in-page links use the same glide (a native jump would cut through the locked stretch)
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const id = a.getAttribute("href").slice(1), el = id && document.getElementById(id);
+    if (id && !el) return;
+    e.preventDefault();
+    const to = el ? Math.max(0, Math.round(docTop(el) - 70)) : 0;
+    setShown(to > 2);
+    glide(to, Math.min(1400, Math.max(GLIDE_MS, Math.abs(to - scrollY) * .35)));
+  });
+  measureBar(); setLock(true);
+}
+/* calm mode: the demo starts paused */
+if (reduce) $("demoFrame").src = "demo/?embed&paused&t=15.2";
+/* show the MP4 link only when the file exists */
+fetch("assets/rage-prompter-demo.mp4", {method: "HEAD"}).then(r => { if (r.ok) $("mp4").hidden = false; }).catch(() => {});
+/* sections rise in as they scroll into view */
+const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } }), {threshold: .12, rootMargin: "0px 0px -40px 0px"});
+document.querySelectorAll(".rise").forEach(el => rio.observe(el));
+$("copyCmd").onclick = () => navigator.clipboard.writeText($("cmd").innerText).then(()=>toast("COPIED. LOCK IN."));
+
+/* ---------------- VS: click to play, stat bars fill on scroll ---------------- */
+document.querySelectorAll(".cover").forEach(b => b.onclick = () => {
+  const f = document.createElement("iframe"); f.src = b.dataset.src; f.title = "game"; f.allow = "autoplay";
+  b.replaceWith(f); f.onload = () => { try { f.contentWindow.focus(); } catch(e){} if (window.__bindWheel) window.__bindWheel(f.contentWindow); };
+});
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll(".fill").forEach(f => f.style.width = f.dataset.w + "%"); io.unobserve(e.target); } }), {threshold: .3});
+document.querySelectorAll(".fighter").forEach(f => io.observe(f));
+})();
+</script>
+</body>
+</html>

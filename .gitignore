@@ -1,0 +1,9 @@
+__pycache__/
+art/out/
+# MOSS exploration and raw generations stay local; only the final sprites swarmlord_v2.py reads are kept
+art/moss/*
+!art/moss/native_all/
+art/moss/native_all/*
+!art/moss/native_all/seed_00081_*
+.claude/
+_readme_preview.html

@@ -1,0 +1,58 @@
+{
+  "size": [
+    120,
+    110
+  ],
+  "scale": 4,
+  "anims": {
+    "idle": {
+      "frames": 84,
+      "ms": 180,
+      "gif": "swarmlord_idle.gif",
+      "cam": "swarmlord_idle_cam.gif",
+      "still": "swarmlord_idle.png"
+    },
+    "mumble": {
+      "frames": 8,
+      "ms": 130,
+      "gif": "swarmlord_mumble.gif",
+      "cam": "swarmlord_mumble_cam.gif",
+      "still": "swarmlord_mumble.png"
+    },
+    "think": {
+      "frames": 12,
+      "ms": 220,
+      "gif": "swarmlord_think.gif",
+      "cam": "swarmlord_think_cam.gif",
+      "still": "swarmlord_think.png"
+    },
+    "hype": {
+      "frames": 8,
+      "ms": 120,
+      "gif": "swarmlord_hype.gif",
+      "cam": "swarmlord_hype_cam.gif",
+      "still": "swarmlord_hype.png"
+    },
+    "yell": {
+      "frames": 12,
+      "ms": 90,
+      "gif": "swarmlord_yell.gif",
+      "cam": "swarmlord_yell_cam.gif",
+      "still": "swarmlord_yell.png"
+    },
+    "rage": {
+      "frames": 12,
+      "ms": 80,
+      "gif": "swarmlord_rage.gif",
+      "cam": "swarmlord_rage_cam.gif",
+      "still": "swarmlord_rage.png"
+    },
+    "fired": {
+      "frames": 16,
+      "ms": 110,
+      "gif": "swarmlord_fired.gif",
+      "cam": "swarmlord_fired_cam.gif",
+      "still": "swarmlord_fired.png"
+    }
+  }
+}

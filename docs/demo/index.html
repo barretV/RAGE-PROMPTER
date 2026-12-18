@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAGE-PROMPTER demo</title>
+<style>
+:root{--ink:#ececec;--dim:#9a9aa3;--line:#2c2c33;--app:#19191c;--app2:#202024;--green:#39ff88;--red:#ff5a5a;--gold:#ffb347;--blue:#7cc4ff;--pink:#ff3b6b;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e0918;overflow:hidden}
+#fit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1280px;height:720px;flex:none;transform-origin:center;overflow:hidden;font-family:var(--sans);color:var(--ink);
+  background:radial-gradient(1200px 600px at 20% 0%,#2a1846 0%,#0e0918 60%),#0e0918}
+.px{image-rendering:pixelated}
+/* caption chip */
+#cap{position:absolute;left:0;right:0;top:18px;height:34px;display:flex;justify-content:center}
+#cap span{position:absolute;font-family:var(--mono);font-weight:800;font-size:15px;letter-spacing:1.5px;color:#0e0918;background:var(--green);padding:6px 14px;border:3px solid #000;box-shadow:4px 4px 0 #000;white-space:nowrap}
+/* app window */
+#win{position:absolute;left:40px;top:66px;width:1200px;height:628px;background:var(--app);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#bar{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);background:#16161a}
+#bar i{width:12px;height:12px;border-radius:50%;display:block}
+#bar .t{margin-left:12px;font-size:13px;color:var(--dim)}
+#bar .mock{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:1px;color:#6f6f78;border:1px solid #34343b;border-radius:6px;padding:2px 8px}
+#side{position:absolute;left:0;top:38px;bottom:0;width:190px;border-right:1px solid var(--line);background:#161619;padding:14px 12px;font-size:13px;color:var(--dim)}
+#side .h{font-size:11px;letter-spacing:1px;color:#6f6f78;margin:4px 6px 8px}
+#side .it{padding:7px 8px;border-radius:7px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .it.on{background:#26262b;color:var(--ink)}
+#main{position:absolute;left:190px;top:38px;bottom:0;right:0}
+#chat{position:absolute;left:0;right:0;top:0;padding:0 60px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.msg{margin:0 0 16px;font-size:15.5px;line-height:1.55;max-width:760px}
+.msg.user{align-self:flex-end;background:#2a2a30;border-radius:14px;padding:10px 14px;max-width:620px}
+.msg.user .paste{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--dim)}
+.msg.user .paste b{color:var(--ink);font-weight:600}
+.tool{font-family:var(--mono);font-size:13px;color:var(--dim);margin:-4px 0 12px;display:flex;gap:10px;align-items:center}
+.tool .dot{width:8px;height:8px;border-radius:50%;background:#5a5a63}
+.tool .dot.ok{background:var(--green)}
+.tool .dot.run{background:var(--gold)}
+.tool b{color:var(--ink);font-weight:600}
+.tool .add{color:var(--green)}.tool .del{color:var(--red)}
+.tool .pass{color:var(--green);font-weight:700}
+code{font-family:var(--mono);font-size:13.5px;background:#26262c;border-radius:5px;padding:1px 6px}
+/* band (the mod) */
+#band{position:absolute;left:44px;right:44px;background:#252525;border-radius:16px;padding:10px}
+#bandIn{background:#191919;border-radius:8px;padding:10px 12px;display:flex;gap:12px;align-items:flex-start}
+.face{width:120px;height:110px;flex:none;background-repeat:no-repeat;image-rendering:pixelated}
+#bandR{flex:1;min-width:0}
+.bh{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:14px;font-weight:700;margin-bottom:4px}
+.bh .sl{color:var(--green)}.bh .ar{color:var(--red)}
+.bh .sp{margin-left:auto;display:flex;align-items:center;gap:6px;background:#0f2a1b;color:var(--green);padding:3px 9px;border-radius:4px;font-size:13px}
+.bh .gear{color:var(--dim);font-size:15px}
+.ll{font-size:14.5px;line-height:1.5;font-weight:700;color:var(--ink)}
+.ll .mk{color:var(--green)}
+.hot{font-weight:800}
+#bandRow{display:none;align-items:center;gap:10px;white-space:nowrap;overflow:hidden;font-family:var(--mono);font-size:13.5px;font-weight:700;padding:6px 10px;background:#191919;border-radius:8px}
+#bandRow .back{margin-left:auto;color:var(--dim);font-weight:600}
+/* composer */
+#comp{position:absolute;left:44px;right:44px;bottom:18px;height:58px;background:#232327;border:1px solid #34343b;border-radius:14px;display:flex;align-items:center;padding:0 16px;font-size:15.5px}
+#comp .ph{color:#6f6f78}
+#comp .caret{display:inline-block;width:2px;height:20px;background:var(--ink);vertical-align:-4px;margin-left:1px}
+#comp .chip{display:inline-flex;align-items:center;gap:8px;background:#2d2d33;border:1px solid #3a3a42;border-radius:8px;padding:5px 10px;font-size:13.5px;color:var(--ink);margin-right:10px}
+#comp .chip small{color:var(--dim)}
+#send{margin-left:auto;width:34px;height:34px;border-radius:9px;background:#3a3a42;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+#send.on{background:#d9773b}
+/* question dialog */
+#dlg{position:absolute;left:50%;top:50%;width:560px;margin:-150px 0 0 -280px;background:#202024;border:1px solid #3a3a42;border-radius:14px;padding:18px 20px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+#dlg .hd{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--green);margin-bottom:8px}
+#dlg p{margin:0 0 14px;font-size:15px;line-height:1.5}
+#dlg .op{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #34343b;border-radius:9px;margin-bottom:8px;font-size:14.5px}
+#dlg .op .n{font-family:var(--mono);color:var(--dim);font-size:13px}
+#dlg .op.hov{border-color:var(--green);background:#16261d}
+/* side panel */
+#panel{position:absolute;top:0;bottom:0;right:0;width:400px;background:#1c1c20;border-left:1px solid var(--line);padding:16px 18px;overflow:hidden}
+#panel .ph2{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+#panel .ph2 .t{font-family:var(--mono);font-weight:800;color:var(--green);font-size:15px}
+#panel .ph2 small{display:block;color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12.5px}
+#panel .btns{display:flex;gap:12px;font-size:11.5px;color:var(--dim);margin-bottom:12px;font-family:var(--mono);white-space:nowrap}
+#plog{position:absolute;left:18px;right:18px;top:170px;bottom:16px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 48px);mask-image:linear-gradient(transparent,#000 48px)}
+#plog .ll{font-size:14px;margin-bottom:8px}
+/* cursor */
+#cur{position:absolute;left:0;top:0;width:22px;height:30px;pointer-events:none;z-index:20}
+#rip{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid var(--green);pointer-events:none;z-index:19}
+/* end card */
+#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(14,9,24,.92);z-index:30}
+#end .lg{font-family:var(--mono);font-weight:900;font-size:76px;letter-spacing:2px;color:var(--green);text-shadow:6px 6px 0 #000}
+#end .lg span{color:var(--red)}
+#end .tg{font-family:var(--mono);font-weight:800;font-size:24px;color:#fff;margin-top:10px;letter-spacing:1px}
+#end .sm{font-size:16px;color:var(--dim);margin-top:18px}
+#end .face{transform:scale(1.6);margin-bottom:34px}
+/* player controls (hidden when recording) */
+#ctl{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;gap:12px;padding:0 14px;background:linear-gradient(transparent,rgba(0,0,0,.75));opacity:0;transition:opacity .2s;z-index:40}
+#stage:hover #ctl,#ctl.show{opacity:1}
+#ctl button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;width:28px}
+#bar2{flex:1;height:6px;background:rgba(255,255,255,.2);border-radius:3px;cursor:pointer;position:relative}
+#bar2 i{position:absolute;left:0;top:0;bottom:0;background:var(--green);border-radius:3px}
+.capture #ctl,.embed #ctl{display:none}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage">
+  <div id="cap"></div>
+  <div id="win">
+    <div id="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="t">my-platformer · agent chat</span><span class="mock">MOCK-UP · NOT A REAL APP SCREEN</span></div>
+    <div id="side"><div class="h">PROJECTS</div><div class="it on">my-platformer</div><div class="it">dungeon-crawler</div><div class="it">kart-racer-v2</div><div class="h" style="margin-top:18px">CHATS</div><div class="it on">double jump + boss</div><div class="it">fix lava respawn</div><div class="it">parry window tuning</div></div>
+    <div id="main">
+      <div id="chat"></div>
+      <div id="band">
+        <div id="bandIn">
+          <div class="face" id="face"></div>
+          <div id="bandR"><div class="bh"><span class="sl">SWARMLORD</span><span id="st" style="color:var(--dim)">CHILLING</span><span class="ar">· ALWAYS RAGE</span><span class="sp" id="spill">▣ SIDE PANEL</span><span class="gear">⚙</span></div><div id="blog"></div></div>
+        </div>
+        <div id="bandRow"><span class="sl" style="color:var(--green)">SWARMLORD</span><span id="st2"></span><span style="color:var(--dim);font-weight:500">· in the side panel</span><span class="back">⤡ back to chat&nbsp;&nbsp;⚙</span></div>
+      </div>
+      <div id="comp"><span id="ctext"></span><span id="send">↑</span></div>
+      <div id="panel"><div class="ph2"><div class="face" id="pface"></div><div><div class="t">SWARMLORD</div><small id="pcount">12 lines</small></div></div><div class="btns"><span>▶ run it back</span><span>⤡ back to chat</span><span>⚙ settings</span><span>⧉ copy rant</span></div><div id="plog"></div></div>
+      <div id="dlg"><div class="hd">SWARMLORD</div><p>This prompt is long, so SWARMLORD wants <b>Opus</b> to rant it (slower, more careful; your top model is Sonnet). Allow Opus for this one?</p>
+        <div class="op" id="op1"><span class="n">1.</span>Use Opus this time</div><div class="op"><span class="n">2.</span>Always allow Opus</div><div class="op"><span class="n">3.</span>Stay on Sonnet</div></div>
+    </div>
+  </div>
+  <div id="rip"></div>
+  <svg id="cur" viewBox="0 0 22 30"><path d="M2 2 L2 24 L8 18 L12 27 L16 25 L12 16 L20 16 Z" fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg>
+  <div id="end"><div class="face" id="eface"></div><div class="lg">RAGE<span>-</span>PROMPTER</div><div class="tg">YOUR PROMPTS ARE TOO POLITE.</div><div class="sm">A Claude skill + a chat-bar mod. Original parody, not affiliated with any streamer.</div></div>
+  <div id="ctl"><button id="pp" aria-label="Play or pause">❚❚</button><button id="rs" aria-label="Restart">↺</button><div id="bar2"><i id="prog"></i></div><span id="tm" style="font-family:var(--mono);font-size:12px;color:#ddd;width:84px;text-align:right">0:00</span></div>
+</div></div>
+<script>
+'use strict'
+// ---------- the script: every time in seconds ----------
+const PROMPT1 = 'add a double jump to my platformer. keep the jump feel tight, and make sure it still works with coyote time'
+const RANT1 = [
+  [9.0, 'mumble', 'okay so, uh... double jump. in my platformer. right now.'],
+  [10.9, 'yell', 'ONE MORE JUMP IN THE AIR! TIGHT, SNAPPY, NO FLOATY MOON GARBAGE!'],
+  [12.9, 'think', 'and coyote time still works, chat. does that make sense? it does.'],
+  [14.8, 'rage', 'IF I DOUBLE JUMP OFF A LEDGE AND CLIP THROUGH THE FLOOR I AM UNPLUGGING THE PC!'],
+  [16.9, 'fired', 'you are fired. ...okay, rehired. playtest it before you say done.'],
+  [18.6, 'hype', 'MEGA COOK.'],
+]
+const RANT2 = [
+  [32.0, 'mumble', 'okay hear me out... a full boss fight. the Drowned King. three phases.'],
+  [33.3, 'yell', 'PHASE ONE: HE SLAMS HIS ANCHOR 3 TIMES, THEN A 1.5 SECOND OPENING!'],
+  [34.6, 'think', 'phase two floods the arena, water rises 2 tiles, platforms only. you following me?'],
+  [36.0, 'yell', 'PHASE THREE: HE SUMMONS 4 EELS AND THE MUSIC DOUBLES TEMPO!'],
+  [37.4, 'mumble', 'he has 600 HP, 200 per phase, and the health bar cracks between phases...'],
+  [38.8, 'rage', 'IF THE ANCHOR HITBOX IS BIGGER THAN THE ANCHOR I AM LOSING IT, CHAT!'],
+  [40.2, 'think', 'telegraph every attack, half a second of wind-up minimum. fair, not cheap.'],
+  [41.6, 'yell', 'CHECKPOINT AT THE DOOR! BACK IN THE FIGHT IN UNDER 3 SECONDS!'],
+  [43.0, 'mumble', 'on death, no phase progress saved. full restart. but fast. you get it.'],
+  [44.4, 'fired', 'one unreadable attack and you are benched. ...back in, go.'],
+  [45.8, 'hype', 'oh he is about to MEGA cook.'],
+  [47.0, 'yell', 'TIME TO MEGA COOK.'],
+]
+const LOOP_FADE = .8, T_ENTER1 = 8.3, T_PASTE = 28.0, T_ENTER2 = 28.9, T_DLG = 29.5, T_PICK = 31.0, T_PANEL = 35.2, T_END = 49.2, LENGTH = 54.5
+const CAPS = [[0, 'Just type like a normal person.'], [8.3, 'SWARMLORD rages it first.'], [19.9, 'Then the agent does the real work.'], [27.0, 'Paste a giant game spec...'], [29.5, 'Opus? It asks first.'], [34.2, 'Long rants live in the side panel.']]
+// the chat: [appear, kind, text or html, stream seconds]
+const CHAT = [
+  [T_ENTER1, 'user', PROMPT1, 0],
+  [20.0, 'agent', 'On it. Adding a second jump that resets on landing, and it shares the coyote-time window so a jump off a ledge still counts.', 1.6],
+  [21.9, 'tool', '<span class="dot ok"></span>Edit <b>scripts/player.gd</b> <span class="add">+18</span> <span class="del">−2</span>', 0],
+  [22.8, 'test', '', 0],
+  [24.5, 'agent', 'Done. Double jump is in, it resets on landing, and it still works off a ledge during coyote time. All <b>14</b> playtests pass.', 1.6],
+  [T_ENTER2, 'paste', '', 0],
+]
+// SWARMLORD's face over time (the rants set their own; these are the rest)
+const FACES = [[0, 'idle'], [T_ENTER1, 'think'], [19.8, 'think'], [23.7, 'hype'], [25.6, 'idle'], [T_ENTER2, 'think']]
+// the mouse: [time, x, y] in stage pixels; it glides between points
+// clicks land on the real buttons (composer 640,644 · send 1162,646 · Use Opus 735,369 · side panel pill 1093,486);
+// the cursor arrives 0.2 s before each click and holds still through it, like a real hand.
+// Trips to and from send run through the gap above the composer, so they never cross the typed text.
+// Between clicks (and while the prompt is typed) it parks in the empty lower sidebar, where it never covers text.
+const PARK = [120, 600]
+const PATH = [[0, ...PARK], [0.5, ...PARK], [1.1, 640, 644], [1.4, 640, 644], [1.95, ...PARK], [7.3, ...PARK], [7.85, 1130, 612], [8.1, 1160, 644], [9.5, 1160, 644], [9.75, 1130, 612], [10.5, ...PARK], [26.6, ...PARK], [27.2, 640, 644], [27.6, 640, 644], [28.4, 1160, 644], [28.8, 1160, 644], [29.7, 1160, 644], [30.3, 733, 367], [31.25, 733, 367], [32.2, ...PARK], [34.2, ...PARK], [34.8, 1091, 484], [35.15, 1091, 484], [35.75, ...PARK], [LENGTH, ...PARK]]
+const CLICKS = [1.3, 8.3, 27.4, 28.6, 31.0, 35.0]
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id)
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const TAGC = { idle: '#8b8b93', mumble: '#a1a1aa', think: '#7cc4ff', hype: '#39ff88', yell: '#ffb347', rage: '#ff5a5a', fired: '#ff3b6b' }
+const CAPS_RUN = /(\b[A-Z][A-Z0-9'’!?.,:]*(?![a-z])(?:\s+[A-Z0-9][A-Z0-9'’!?.,:]*(?![a-z]))+|\b[A-Z]{3,}[!?.,]*(?![a-z]))/
+function hl(text, tag) {
+  const hot = TAGC[tag] && !['idle', 'mumble'].includes(tag) ? TAGC[tag] : '#ffb347'
+  return text.split(CAPS_RUN).map((p, i) => i % 2 ? `<span class="hot" style="color:${hot}">${esc(p)}</span>` : esc(p)).join('')
+}
+// human typing: seeded rhythm, a pause after punctuation, one typo fixed with backspace
+function typingSchedule(text, t0, seed) {
+  let s = seed, t = t0
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
+  const out = []
+  const typo = text.indexOf('platformer') + 6 // "platfo" then a wrong letter
+  for (let i = 0; i < text.length; i++) {
+    if (i === typo) { t += .07 + rnd() * .05; out.push([t, text.slice(0, i) + 'e']); t += .32; out.push([t, text.slice(0, i)]); t += .12 }
+    const c = text[i]
+    t += .025 + rnd() * .028 + (c === ' ' ? .03 : 0) + (',.'.includes(text[i - 1] || '') ? .18 : 0)
+    out.push([t, text.slice(0, i + 1)])
+  }
+  return out
+}
+const TYPED = typingSchedule(PROMPT1, 1.55, 7)
+// the whole line must be typed and on screen before the cursor heads for send at 8.0 s
+if (TYPED[TYPED.length - 1][0] > 7.7 || TYPED[TYPED.length - 1][1] !== PROMPT1) console.error('demo: typing does not finish before send')
+function typedAt(t) { let v = ''; for (const [tt, s] of TYPED) { if (tt <= t) v = s; else break } return v }
+function pathAt(t) {
+  for (let i = 1; i < PATH.length; i++) {
+    const [t1, x1, y1] = PATH[i], [t0, x0, y0] = PATH[i - 1]
+    if (t <= t1) { const k = ease((t - t0) / Math.max(.0001, t1 - t0)); return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] }
+  }
+  const l = PATH[PATH.length - 1]; return [l[1], l[2]]
+}
+let SHEETS = {}
+function faceStyle(el, tag, since, t) {
+  const m = SHEETS[tag] || SHEETS.idle; if (!m) return
+  const f = Math.floor(Math.max(0, t - since) * 1000 / m.ms) % m.frames
+  const key = tag + ':' + f
+  if (el._k === key) return
+  el._k = key
+  el.style.backgroundImage = `url(sheets/${tag}.png?v=${ART_V})`
+  el.style.backgroundSize = `${m.w * m.frames}px ${m.h}px`
+  el.style.backgroundPosition = `${-f * m.w}px 0`
+}
+// face at time t: the latest of the rest faces and the rant lines
+const FACE_TL = [...FACES, ...RANT1.map(r => [r[0], r[1]]), [19.6, 'think'], ...RANT2.map(r => [r[0], r[1]]), [48.2, 'hype']].sort((a, b) => a[0] - b[0])
+function faceAt(t) { let f = FACE_TL[0]; for (const x of FACE_TL) { if (x[0] <= t) f = x; else break } return f }
+function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h } }
+
+// ---------- build the chat once; render() only reveals ----------
+const chat = $('chat')
+const items = CHAT.map(([at, kind, html, dur]) => {
+  const d = document.createElement('div')
+  if (kind === 'user') { d.className = 'msg user'; d.textContent = html }
+  else if (kind === 'paste') { d.className = 'msg user'; d.innerHTML = '<div class="paste">📋 <b>Design a full boss fight for my platformer: The Drowned King...</b> 4,312 characters</div>' }
+  else if (kind === 'agent') { d.className = 'msg'; d.dataset.full = html }
+  else if (kind === 'tool') { d.className = 'tool'; d.innerHTML = html }
+  else if (kind === 'test') d.className = 'tool'
+  d.style.display = 'none'; chat.appendChild(d)
+  return { at, kind, html, dur, el: d }
+})
+
+// ---------- render the frame at time t ----------
+function render(t) {
+  // caption
+  let ci = 0; CAPS.forEach((c, i) => { if (c[0] <= t) ci = i })
+  const capEl = $('cap'); const cOn = t < T_END
+  setHTML(capEl, cOn ? `<span style="opacity:${clamp01((t - CAPS[ci][0]) / .25)};transform:translateY(${(1 - ease(clamp01((t - CAPS[ci][0]) / .3))) * 8}px)">${CAPS[ci][1]}</span>` : '')
+
+  // layout: band height and side panel
+  const pk = ease(clamp01((t - T_PANEL) / .6))
+  const panelOn = t >= T_PANEL
+  $('panel').style.transform = `translateX(${(1 - pk) * 420}px)`
+  const rightPad = 400 * pk
+  for (const id of ['band', 'comp']) $(id).style.right = (44 + rightPad) + 'px'
+  $('bandIn').style.display = panelOn ? 'none' : 'flex'
+  $('bandRow').style.display = panelOn ? 'flex' : 'none'
+  const bandH = panelOn ? 52 : 168
+  $('band').style.bottom = '88px'
+  $('chat').style.bottom = (88 + bandH + 14) + 'px'
+  $('chat').style.right = rightPad + 'px'
+  $('chat').style.top = '16px'
+
+  // face + status
+  const [since, tag] = faceAt(t)
+  faceStyle($('face'), tag, since, t)
+  faceStyle($('pface'), tag, since, t)
+  faceStyle($('eface'), 'hype', T_END, t < LOOP_FADE ? t + LENGTH : t)
+  const rants = [...RANT1, ...RANT2].filter(r => r[0] <= t)
+  const inRant1 = t >= RANT1[0][0] && t < 19.6, inRant2 = t >= RANT2[0][0] && t < 48.2
+  const cur = inRant1 ? RANT1 : inRant2 ? RANT2 : null
+  const n = cur ? cur.filter(r => r[0] <= t).length : 0
+  const thinking = (t >= T_ENTER1 && t < RANT1[0][0]) || (t >= 19.6 && t < 23.7) || (t >= T_ENTER2 && t < RANT2[0][0])
+  const status = cur ? `${tag.toUpperCase()} · ${n}/${cur.length}` : thinking ? 'THINKING…' : tag === 'hype' ? 'HYPE' : 'CHILLING'
+  const stH = `<span style="color:${TAGC[tag]}">${status}</span>`
+  setHTML($('st'), stH); setHTML($('st2'), stH)
+
+  // band log: this rant's lines, newest last, at most 4
+  const live = t < 27.0 ? RANT1.filter(r => r[0] <= t) : RANT2.filter(r => r[0] <= t)
+  const shown = live.slice(-4)
+  const newest = live.length ? live[live.length - 1] : null
+  const lineHTML = (r, isNow) => `<div class="ll" style="${isNow ? `opacity:${clamp01((t - r[0]) / .18)}` : ''}">${isNow && cur ? '<span class="mk">▸ </span>' : ''}${hl(r[2], r[1])}</div>`
+  setHTML($('blog'), live.length ? shown.map(r => lineHTML(r, r === newest)).join('')
+    : `<div class="ll" style="color:var(--dim);font-weight:500">${thinking ? 'chat, he’s cooking…' : 'waiting for a rant.'}</div>`)
+  // side panel: every line of the long rant
+  const all2 = RANT2.filter(r => r[0] <= t)
+  setHTML($('plog'), all2.map(r => lineHTML(r, r === newest)).join(''))
+  setHTML($('pcount'), `${all2.length} lines, newest at the bottom`)
+
+  // composer
+  let comp
+  if (t < 1.3) comp = '<span class="ph">Ask the agent anything…</span>'
+  else if (t < T_ENTER1) comp = esc(typedAt(t)) + (Math.floor(t * 2.2) % 2 === 0 || typedAt(t + .3) !== typedAt(t) ? '<span class="caret"></span>' : '<span class="caret" style="opacity:0"></span>')
+  else if (t < 27.4) comp = '<span class="ph">Ask the agent anything…</span>'
+  else if (t < T_PASTE) comp = '<span class="caret"></span>'
+  else if (t < T_ENTER2) comp = '<span class="chip">📋 Pasted text <small>4,312 characters</small></span><span class="caret"></span>'
+  else comp = '<span class="ph">Ask the agent anything…</span>'
+  setHTML($('ctext'), comp)
+  $('send').className = (t > 1.6 && t < T_ENTER1 + .15) || (t >= T_PASTE && t < T_ENTER2 + .15) ? 'on' : ''  // still lit as it is pressed
+
+  // chat messages
+  for (const it of items) {
+    const on = t >= it.at
+    it.el.style.display = on ? '' : 'none'
+    if (!on) continue
+    const k = ease(clamp01((t - it.at) / .3))
+    it.el.style.opacity = k; it.el.style.transform = `translateY(${(1 - k) * 10}px)`
+    if (it.kind === 'agent') {
+      const plain = it.html.replace(/<[^>]+>/g, '')
+      const chars = Math.floor(plain.length * clamp01((t - it.at) / it.dur))
+      // reveal by characters of the plain text, keeping the <b> tags intact
+      let shownN = 0, out = '', inTag = false
+      for (const ch of it.html) {
+        if (ch === '<') inTag = true
+        if (inTag) { out += ch; if (ch === '>') inTag = false; continue }
+        if (shownN >= chars) break
+        out += ch; shownN++
+      }
+      setHTML(it.el, out + (chars < plain.length ? '<span style="color:var(--dim)">▍</span>' : ''))
+    }
+    if (it.kind === 'test') {
+      const done = t >= 23.7
+      const spin = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'[Math.floor(t * 12) % 10]
+      setHTML(it.el, `<span class="dot ${done ? 'ok' : 'run'}"></span>Run <b>godot --headless -s tests/playtest.gd</b> ${done ? '<span class="pass">✓ 14 passed</span>' : `<span style="color:var(--gold)">${spin} running</span>`}`)
+    }
+  }
+
+  // question dialog
+  const dIn = ease(clamp01((t - T_DLG) / .3)), dOut = ease(clamp01((t - (T_PICK + .25)) / .25))
+  const dv = t >= T_DLG && t < T_PICK + .5 ? dIn * (1 - dOut) : 0
+  $('dlg').style.display = dv > 0 ? '' : 'none'
+  $('dlg').style.opacity = dv; $('dlg').style.transform = `scale(${.96 + .04 * dv})`
+  $('op1').className = 'op' + (t >= 30.3 ? ' hov' : '')
+
+  // side panel pill press
+  $('spill').style.filter = t >= 34.9 && t < 35.2 ? 'brightness(1.6)' : ''
+
+  // mouse + click ripple
+  const [x, y] = pathAt(t)
+  $('cur').style.transform = `translate(${x}px,${y}px)`
+  let rip = 0; for (const c of CLICKS) if (t >= c && t < c + .45) rip = (t - c) / .45
+  $('rip').style.display = rip ? '' : 'none'
+  if (rip) { $('rip').style.left = (x + 2) + 'px'; $('rip').style.top = (y + 2) + 'px'; $('rip').style.transform = `scale(${.4 + rip * 1.1})`; $('rip').style.opacity = 1 - rip }
+  $('cur').style.opacity = t >= T_END ? 0 : 1
+
+  // end card
+  // it fades in at T_END, holds to the end, and is still up when the loop wraps to 0,
+  // where it fades out over the fresh empty app: no hard cut at the seam
+  const e = t < LOOP_FADE ? 1 - ease(t / LOOP_FADE) : ease(clamp01((t - T_END) / .6))
+  $('end').style.display = e > 0 ? 'flex' : 'none'; $('end').style.opacity = e
+  $('end').style.transform = t < LOOP_FADE ? '' : `scale(${.97 + .03 * e})`
+}
+
+// ---------- fit, play, seek ----------
+const stage = $('stage')
+function fit() { const k = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = `scale(${k})` }
+addEventListener('resize', fit); fit()
+const q = new URLSearchParams(location.search)
+const capture = q.has('capture')
+if (capture) document.body.classList.add('capture')
+if (q.has('embed')) document.body.classList.add('embed')
+// ?wait: hold on frame one until the page calls __demo.play() (the site's scroll reveal)
+let held = q.has('wait')
+let t = Number(q.get('t') || 0), playing = !capture && !q.has('paused') && !held, last = 0
+if (!playing && !capture) { $('pp').textContent = '▶'; $('ctl').classList.add('show') }
+function fmt(s) { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+function frame(now) {
+  if (playing) { if (last) t += (now - last) / 1000; if (t >= LENGTH) t %= LENGTH }
+  last = now
+  render(t)
+  $('prog').style.width = (t / LENGTH * 100) + '%'
+  $('tm').textContent = `${fmt(t)} / ${fmt(LENGTH)}`
+  if (!capture) requestAnimationFrame(frame)
+}
+$('pp').onclick = () => { playing = !playing; $('pp').textContent = playing ? '❚❚' : '▶'; last = 0 }
+$('rs').onclick = () => { t = 0; last = 0 }
+$('bar2').onclick = ev => { const r = $('bar2').getBoundingClientRect(); t = (ev.clientX - r.left) / r.width * LENGTH; last = 0 }
+// paused when scrolled out of view (saves the laptop), resumes when back
+if (!capture && 'IntersectionObserver' in window) new IntersectionObserver(es => { for (const e of es) { if (!e.isIntersecting) { playing = false } else if ($('pp').textContent === '❚❚' && !held) { playing = true; last = 0 } } }).observe(stage)
+window.__demo = { length: LENGTH, seek: s => { t = s; render(t) },
+  play: () => { held = false; t = 0; last = 0; playing = true; render(0) },   // start from the top
+  hold: () => { held = true; playing = false; t = 0; render(0) },              // back to frame one, waiting
+  // the sound track's cue sheet, for the recorder
+  events: { keys: TYPED.map(x => x[0]), clicks: CLICKS, lines: [...RANT1, ...RANT2].map(r => [r[0], r[1]]), send: [T_ENTER1, T_ENTER2], end: T_END } }
+const ART_V = 2   // bump when the sprite sheets are rebuilt (cache-buster)
+fetch('sheets/sheets.json?v=' + ART_V).then(r => r.json()).then(m => {
+  SHEETS = m
+  // decode every sheet before the first frame so nothing pops in mid-play
+  return Promise.all(Object.keys(m).map(k => new Promise(res => { const i = new Image(); i.onload = i.onerror = res; i.src = `sheets/${k}.png?v=${ART_V}` })))
+}).then(() => { window.__demo.ready = true; if (capture) render(t); else requestAnimationFrame(frame) })
+</script>
+</body>
+</html>

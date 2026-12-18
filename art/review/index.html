@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SWARMLORD frame review</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0e0918;--panel:#1c1430;--line:#3a2f55;--ink:#f4efff;--dim:#a79dc9;--green:#9dff6a;--red:#ff3d57;--gold:#f6cf55;--mono:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:2px solid var(--line);background:#120c20}
+header h1{font:700 16px var(--mono);letter-spacing:1px;margin:0;color:var(--green)}
+header .sp{flex:1}
+#status{font:12px var(--mono);color:var(--dim)}
+button{font:12px var(--mono);letter-spacing:.5px;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button.on{background:var(--green);color:#000;border-color:var(--green)}
+button.primary{background:var(--green);color:#000;border-color:#000}
+button.danger{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.4;cursor:default}
+main{display:grid;grid-template-columns:300px 1fr 260px;min-height:0}
+aside{overflow:auto;padding:12px;border-right:2px solid var(--line)}
+aside.right{border-right:0;border-left:2px solid var(--line)}
+h2{font:700 11px var(--mono);letter-spacing:2px;color:var(--gold);margin:14px 0 8px}
+h2:first-child{margin-top:0}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.thumb{position:relative;background:#241a3c;border:2px solid transparent;cursor:pointer;image-rendering:pixelated;padding:2px;text-align:center}
+.thumb img{width:100%;image-rendering:pixelated;display:block}
+.thumb span{font:10px var(--mono);color:var(--dim);display:block;overflow:hidden;white-space:nowrap}
+.thumb.sel{border-color:var(--green)}
+.thumb.edited::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;background:var(--gold);border:1px solid #000}
+.anim{margin-bottom:12px}
+.anim b{font:700 12px var(--mono);display:block;margin-bottom:4px;cursor:pointer}
+.strip{display:flex;flex-wrap:wrap;gap:3px}
+.strip .thumb{width:44px;padding:1px}
+.strip .thumb span{font-size:9px}
+#center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:2px solid var(--line);align-items:center}
+.tools .gap{width:10px}
+#title{font:700 13px var(--mono);color:var(--green);margin-right:8px}
+#wrap{flex:1;overflow:auto;display:grid;place-items:center;padding:20px;background:repeating-conic-gradient(#1a1229 0 25%,#140e22 0 50%) 0 0/24px 24px}
+#cv{image-rendering:pixelated;cursor:crosshair;box-shadow:0 0 0 2px #000,0 0 0 4px var(--line)}
+#pos{font:12px var(--mono);color:var(--dim);padding:6px 12px;border-top:2px solid var(--line)}
+.cur{display:flex;gap:10px;align-items:center}
+#swatch{width:44px;height:44px;border:2px solid #000;box-shadow:0 0 0 2px var(--line)}
+#hex{font:12px var(--mono)}
+#picker{width:44px;height:30px;padding:0;border:0;background:none}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.pal div{aspect-ratio:1;border:1px solid #000;cursor:pointer}
+.pal div.sel{outline:2px solid var(--green);outline-offset:1px}
+#preview{width:100%;image-rendering:pixelated;background:#241a3c;border:2px solid var(--line)}
+.help{font:11px var(--mono);color:var(--dim);line-height:1.7}
+.help kbd{color:var(--ink);background:#241a3c;border:1px solid var(--line);padding:0 4px}
+#log{font:11px var(--mono);color:var(--dim);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>SWARMLORD · FRAME REVIEW</h1>
+  <span id="status">loading…</span>
+  <span class="sp"></span>
+  <button id="export" class="primary" title="Re-render every GIF, copy into the skill + site, rebuild the player and the page">EXPORT GIFS →</button>
+</header>
+<main>
+  <aside>
+    <h2>BASE FACES <span style="color:var(--dim);letter-spacing:0">· edits change every frame</span></h2>
+    <div class="faces" id="faces"></div>
+    <h2>ANIMATIONS <span style="color:var(--dim);letter-spacing:0">· edits change one frame</span></h2>
+    <div id="anims"></div>
+  </aside>
+  <section id="center">
+    <div class="tools">
+      <span id="title">—</span>
+      <button data-tool="pencil" class="on" title="Pencil (P)">✏ PENCIL</button>
+      <button data-tool="eraser" title="Eraser (E)">⌫ ERASER</button>
+      <button data-tool="eyedrop" title="Eyedropper (I) — or right-click">💧 PICK</button>
+      <button data-tool="fill" title="Fill (F)">▦ FILL</button>
+      <span class="gap"></span>
+      <button id="zout" title="Zoom out ( [ )">−</button><button id="zin" title="Zoom in ( ] )">+</button>
+      <button id="grid" class="on" title="Grid (G)">GRID</button>
+      <button id="onion" title="Onion skin: show the previous frame (O)">ONION</button>
+      <span class="gap"></span>
+      <button id="undo" title="Undo (Ctrl+Z)">↶</button><button id="redo" title="Redo (Ctrl+Y)">↷</button>
+      <span class="gap"></span>
+      <button id="prev" title="Previous frame (←)">◀</button><button id="next" title="Next frame (→)">▶</button>
+      <span class="gap"></span>
+      <button id="save" class="primary" title="Save (Ctrl+S)">SAVE</button>
+      <button id="revert" class="danger" title="Throw away saved edits for this image">REVERT</button>
+    </div>
+    <div id="wrap"><canvas id="cv"></canvas></div>
+    <div id="pos">—</div>
+  </section>
+  <aside class="right">
+    <h2>COLOUR</h2>
+    <div class="cur"><div id="swatch"></div><div><div id="hex">#000000</div><input type="color" id="picker"></div></div>
+    <h2>PALETTE</h2>
+    <div class="pal" id="pal"></div>
+    <h2>PREVIEW</h2>
+    <canvas id="preview"></canvas>
+    <h2>KEYS</h2>
+    <div class="help">
+      <kbd>P</kbd> pencil <kbd>E</kbd> eraser <kbd>I</kbd> pick <kbd>F</kbd> fill<br>
+      right-click = pick colour<br>
+      <kbd>←</kbd><kbd>→</kbd> frames <kbd>[</kbd><kbd>]</kbd> zoom<br>
+      <kbd>G</kbd> grid <kbd>O</kbd> onion skin<br>
+      <kbd>Ctrl+Z</kbd> undo <kbd>Ctrl+Y</kbd> redo<br>
+      <kbd>Ctrl+S</kbd> save
+    </div>
+    <h2>EXPORT LOG</h2>
+    <div id="log">—</div>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let S = null;                 // server state
+let cur = null;               // {kind:'sprite'|'frame', name, i}
+let data = null;              // ImageData being edited
+let undo = [], redo = [], dirty = false;
+let tool = "pencil", color = [24, 14, 34, 255], zoom = 6, grid = true, onion = false;
+let onionImg = null, ver = Date.now();
+const cv = $("cv"), ctx = cv.getContext("2d");
+const off = document.createElement("canvas"), octx = off.getContext("2d");
+
+const status = t => $("status").textContent = t;
+const hex = c => "#" + c.slice(0, 3).map(x => x.toString(16).padStart(2, "0")).join("");
+const url = (kind, name, i) => kind === "sprite" ? `/img/sprite/${name}.png?v=${ver}` : `/img/frame/${name}/${i}.png?v=${ver}`;
+
+function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
+
+async function refreshState() {
+  S = await (await fetch("/api/state")).json();
+  // faces
+  $("faces").innerHTML = S.sprites.map(s => `<div class="thumb${isSel("sprite", s.name) ? " sel" : ""}${s.orig ? " edited" : ""}" data-kind="sprite" data-name="${s.name}"><img src="${url("sprite", s.name)}"><span>${s.name}</span></div>`).join("");
+  // animations
+  $("anims").innerHTML = S.anims.map(a => `<div class="anim"><b data-anim="${a.name}">${a.name.toUpperCase()} · ${a.frames}f · ${a.ms}ms</b><div class="strip">` +
+    Array.from({length: a.frames}, (_, i) => `<div class="thumb${isSel("frame", a.name, i) ? " sel" : ""}${a.patched[i] ? " edited" : ""}" data-kind="frame" data-name="${a.name}" data-i="${i}"><img loading="lazy" src="${url("frame", a.name, i)}"><span>${i}</span></div>`).join("") + `</div></div>`).join("");
+  // palette
+  $("pal").innerHTML = S.palette.map(h => `<div style="background:${h}" data-hex="${h}" title="${h}"></div>`).join("");
+  markPal();
+}
+const isSel = (k, n, i) => cur && cur.kind === k && cur.name === n && (k === "sprite" || cur.i === i);
+
+document.addEventListener("click", e => {
+  const t = e.target.closest(".thumb"); if (t) return open(t.dataset.kind, t.dataset.name, +t.dataset.i || 0);
+  const a = e.target.closest("[data-anim]"); if (a) return open("frame", a.dataset.anim, 0);
+  const p = e.target.closest(".pal div"); if (p) setColor(p.dataset.hex);
+});
+
+async function open(kind, name, i = 0) {
+  if (dirty && !confirm("You have unsaved changes. Throw them away?")) return;
+  cur = {kind, name, i};
+  const im = await loadImg(url(kind, name, i));
+  off.width = im.width; off.height = im.height;
+  octx.clearRect(0, 0, im.width, im.height); octx.drawImage(im, 0, 0);
+  data = octx.getImageData(0, 0, im.width, im.height);
+  undo = []; redo = []; dirty = false;
+  onionImg = (kind === "frame" && i > 0) ? await loadImg(url("frame", name, i - 1)) : null;
+  document.querySelectorAll(".thumb.sel").forEach(x => x.classList.remove("sel"));
+  const sel = document.querySelector(`.thumb[data-kind="${kind}"][data-name="${name}"]${kind === "frame" ? `[data-i="${i}"]` : ""}`);
+  if (sel) { sel.classList.add("sel"); sel.scrollIntoView({block: "nearest"}); }
+  $("title").textContent = kind === "sprite" ? `FACE: ${name}` : `${name} · frame ${i}`;
+  $("prev").disabled = $("next").disabled = kind !== "frame";
+  status(kind === "sprite" ? "editing a base face (changes every frame that uses it)" : "editing one frame (saved as a patch)");
+  startPreview(); draw();
+}
+
+function draw() {
+  if (!data) return;
+  const w = data.width, h = data.height;
+  cv.width = w * zoom; cv.height = h * zoom;
+  octx.putImageData(data, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (onion && onionImg) { ctx.globalAlpha = .3; ctx.drawImage(onionImg, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
+  ctx.drawImage(off, 0, 0, cv.width, cv.height);
+  if (grid && zoom >= 6) {
+    ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 0; x <= w; x++) { ctx.moveTo(x * zoom + .5, 0); ctx.lineTo(x * zoom + .5, cv.height); }
+    for (let y = 0; y <= h; y++) { ctx.moveTo(0, y * zoom + .5); ctx.lineTo(cv.width, y * zoom + .5); }
+    ctx.stroke();
+  }
+  $("save").textContent = dirty ? "SAVE •" : "SAVE";
+}
+
+// ---------- editing ----------
+const idx = (x, y) => (y * data.width + x) * 4;
+const getPx = (x, y) => Array.from(data.data.slice(idx(x, y), idx(x, y) + 4));
+function setPx(x, y, c) { if (x < 0 || y < 0 || x >= data.width || y >= data.height) return; data.data.set(c, idx(x, y)); }
+function snapshot() { undo.push(new Uint8ClampedArray(data.data)); if (undo.length > 100) undo.shift(); redo = []; }
+function fill(x, y, c) {
+  const t = getPx(x, y); if (t.every((v, k) => v === c[k])) return;
+  const st = [[x, y]], w = data.width, h = data.height, same = (a, b) => a.every((v, k) => v === b[k]);
+  while (st.length) {
+    const [px, py] = st.pop(); if (px < 0 || py < 0 || px >= w || py >= h) continue;
+    if (!same(getPx(px, py), t)) continue;
+    setPx(px, py, c); st.push([px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]);
+  }
+}
+function cell(e) { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / zoom), Math.floor((e.clientY - r.top) / zoom)]; }
+let painting = false, last = null;
+function line(a, b, c) {  // fill gaps when the mouse moves fast
+  let [x0, y0] = a; const [x1, y1] = b, dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let err = dx + dy;
+  for (;;) { setPx(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+}
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => {
+  if (!data) return; const [x, y] = cell(e);
+  if (e.button === 2 || tool === "eyedrop") { const c = getPx(x, y); if (c[3]) setColor(hex(c)); return; }
+  snapshot(); dirty = true;
+  if (tool === "fill") { fill(x, y, color); draw(); return; }
+  painting = true; last = [x, y]; setPx(x, y, tool === "eraser" ? [0, 0, 0, 0] : color); cv.setPointerCapture(e.pointerId); draw();
+});
+cv.addEventListener("pointermove", e => {
+  if (!data) return; const [x, y] = cell(e);
+  if (x >= 0 && y >= 0 && x < data.width && y < data.height) { const c = getPx(x, y); $("pos").textContent = `x ${x}  y ${y}   ${c[3] ? hex(c) : "transparent"}`; }
+  if (!painting) return; line(last, [x, y], tool === "eraser" ? [0, 0, 0, 0] : color); last = [x, y]; draw();
+});
+cv.addEventListener("pointerup", () => { painting = false; });
+
+function setColor(h) {
+  color = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16), 255];
+  $("swatch").style.background = h; $("hex").textContent = h; $("picker").value = h; markPal();
+  if (tool === "eraser" || tool === "eyedrop") setTool("pencil");
+}
+function markPal() { document.querySelectorAll(".pal div").forEach(d => d.classList.toggle("sel", d.dataset.hex === hex(color))); }
+$("picker").oninput = e => setColor(e.target.value);
+function setTool(t) { tool = t; document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t)); }
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+
+function doUndo() { if (!undo.length) return; redo.push(new Uint8ClampedArray(data.data)); data.data.set(undo.pop()); dirty = true; draw(); }
+function doRedo() { if (!redo.length) return; undo.push(new Uint8ClampedArray(data.data)); data.data.set(redo.pop()); dirty = true; draw(); }
+$("undo").onclick = doUndo; $("redo").onclick = doRedo;
+$("zin").onclick = () => { zoom = Math.min(16, zoom + 1); draw(); };
+$("zout").onclick = () => { zoom = Math.max(2, zoom - 1); draw(); };
+$("grid").onclick = () => { grid = !grid; $("grid").classList.toggle("on", grid); draw(); };
+$("onion").onclick = () => { onion = !onion; $("onion").classList.toggle("on", onion); draw(); };
+function step(d) {
+  if (!cur || cur.kind !== "frame") return;
+  const a = S.anims.find(a => a.name === cur.name); open("frame", cur.name, (cur.i + d + a.frames) % a.frames);
+}
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+
+// ---------- save / revert / export ----------
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+async function save() {
+  if (!cur || !dirty) return;
+  octx.putImageData(data, 0, 0); const png = off.toDataURL("image/png");
+  try {
+    const j = cur.kind === "sprite" ? await post("/api/sprite", {name: cur.name, png}) : await post("/api/frame", {anim: cur.name, i: cur.i, png});
+    dirty = false; ver = Date.now();
+    const msg = cur.kind === "sprite" ? `saved face "${cur.name}" ✓` : `saved frame patch ✓ (${j.pixels} px changed)`;
+    await refreshState(); const c = cur; cur = null; await open(c.kind, c.name, c.i); status(msg);
+  } catch (e) { status("save failed: " + e.message); }
+}
+$("save").onclick = save;
+$("revert").onclick = async () => {
+  if (!cur) return;
+  if (!confirm(cur.kind === "sprite" ? `Put face "${cur.name}" back to the original generated sprite?` : "Remove your saved edits for this frame?")) return;
+  try {
+    await post(cur.kind === "sprite" ? "/api/sprite-revert" : "/api/frame-revert", cur.kind === "sprite" ? {name: cur.name} : {anim: cur.name, i: cur.i});
+    dirty = false; ver = Date.now(); await refreshState(); const c = cur; cur = null; await open(c.kind, c.name, c.i); status("reverted ✓");
+  } catch (e) { status("revert failed: " + e.message); }
+};
+$("export").onclick = async () => {
+  if (dirty && !confirm("Export without saving the image you're editing?")) return;
+  $("export").disabled = true; status("exporting… (re-rendering every GIF)");
+  try { const j = await post("/api/export", {}); $("log").textContent = j.log.join("\n"); status("exported ✓ refresh the site to see it"); }
+  catch (e) { status("export failed: " + e.message); }
+  $("export").disabled = false;
+};
+
+// ---------- preview ----------
+let pvTimer = null;
+async function startPreview() {
+  clearInterval(pvTimer); const pv = $("preview"), p = pv.getContext("2d");
+  if (cur.kind === "sprite") {
+    pv.width = data.width; pv.height = data.height; p.imageSmoothingEnabled = false;
+    pvTimer = setInterval(() => { p.clearRect(0, 0, pv.width, pv.height); octx.putImageData(data, 0, 0); p.drawImage(off, 0, 0); }, 200);
+    return;
+  }
+  const a = S.anims.find(a => a.name === cur.name);
+  const frames = await Promise.all(Array.from({length: a.frames}, (_, i) => loadImg(url("frame", a.name, i))));
+  pv.width = frames[0].width; pv.height = frames[0].height; let k = 0;
+  pvTimer = setInterval(() => {
+    p.clearRect(0, 0, pv.width, pv.height);
+    if (k === cur.i) { octx.putImageData(data, 0, 0); p.drawImage(off, 0, 0); } else p.drawImage(frames[k], 0, 0);
+    k = (k + 1) % frames.length;
+  }, a.ms);
+}
+
+// ---------- keys ----------
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); doRedo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === "s") { e.preventDefault(); save(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === "p") setTool("pencil"); else if (k === "e") setTool("eraser"); else if (k === "i") setTool("eyedrop"); else if (k === "f") setTool("fill");
+  else if (k === "g") $("grid").click(); else if (k === "o") $("onion").click();
+  else if (k === "[") $("zout").click(); else if (k === "]") $("zin").click();
+  else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
+});
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  await refreshState(); setColor("#18" + "0e22");
+  // big default zoom that fits the window
+  zoom = Math.max(3, Math.min(9, Math.floor(($("wrap").clientHeight - 40) / 110)));
+  await open("sprite", "idle");
+  status("ready · click a face or a frame");
+})();
+</script>
+</body>
+</html>

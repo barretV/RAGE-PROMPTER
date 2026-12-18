@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- README banner. art/build_readme_assets.py renders it frame by frame (?f=N) into docs/assets/readme/banner.webp -->
+<style>
+:root{--mono:"Cascadia Mono","Consolas","SF Mono",Menlo,ui-monospace,monospace;--sans:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:400px;overflow:hidden;background:#0a0910}
+.b{position:relative;width:1280px;height:400px;overflow:hidden;
+  background:radial-gradient(600px 300px at 15% 0%,rgba(57,255,136,.14),transparent 70%),
+             radial-gradient(520px 360px at 80% 70%,rgba(255,77,94,.20),transparent 70%),#0a0910}
+.b::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 4px)}
+.txt{position:absolute;left:72px;top:58px;width:740px}
+.pill{display:inline-flex;align-items:center;gap:8px;font:800 14px var(--mono);letter-spacing:2px;color:#39ff88;
+  border:1px solid rgba(57,255,136,.35);background:rgba(57,255,136,.08);border-radius:99px;padding:7px 14px}
+.pill i{width:8px;height:8px;border-radius:9px;background:#39ff88;box-shadow:0 0 10px #39ff88}
+h1{font:900 64px/1.02 var(--mono);color:#f4f1ff;letter-spacing:-2px;margin:22px 0 0}
+h1 .y{color:#ff4d5e;text-shadow:0 0 30px rgba(255,77,94,.45)}
+p{font:400 21px/1.45 var(--sans);color:#a9a3bf;margin-top:20px;max-width:640px}
+p b{color:#f4f1ff;font-weight:600}
+.logo{position:absolute;left:72px;bottom:34px;font:900 18px var(--mono);letter-spacing:3px;color:#f4f1ff}
+.logo span{color:#ff4d5e}
+.stage{position:absolute;right:70px;top:30px;width:372px;height:340px;border-radius:24px;overflow:hidden;
+  background:radial-gradient(circle at 50% 65%,#3a1d3a,#120d1c 72%);border:1px solid #2a2540;box-shadow:0 30px 80px -30px rgba(255,77,94,.6)}
+.face{position:absolute;left:6px;top:5px;width:360px;height:330px;background-repeat:no-repeat;image-rendering:pixelated}
+</style></head><body>
+<div class="b">
+  <div class="txt">
+    <span class="pill"><i></i>A CLAUDE SKILL</span>
+    <h1>YOUR PROMPTS<br>ARE <span class="y">TOO POLITE.</span></h1>
+    <p>Type a normal prompt. <b>SWARMLORD</b> yells it at the AI first, and every requirement survives.</p>
+  </div>
+  <div class="logo">RAGE<span>-</span>PROMPTER</div>
+  <div class="stage"><div class="face" id="face"></div></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search), tag = q.get('tag') || 'yell', n = +(q.get('n') || 12), f = +(q.get('f') || 0)
+const el = document.getElementById('face')
+el.style.backgroundImage = `url(../docs/demo/sheets/${tag}.png)`
+el.style.backgroundSize = `${360 * n}px 330px`
+el.style.backgroundPosition = `${-360 * f}px 0`
+</script>
+</body></html>
