@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
-<!-- README banner. art/build_readme_assets.py renders it frame by frame (?f=N) into docs/assets/readme/banner.webp -->
+<!-- README banner (1280x400) and, with ?og=1, the 1200x630 link-preview card. art/build_readme_assets.py renders
+     it frame by frame (?f=N) into docs/assets/readme/banner.gif and docs/assets/og.gif -->
 <style>
 :root{--mono:"Cascadia Mono","Consolas","SF Mono",Menlo,ui-monospace,monospace;--sans:"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
@@ -22,6 +23,14 @@ p b{color:#f4f1ff;font-weight:600}
 .stage{position:absolute;right:70px;top:30px;width:372px;height:340px;border-radius:24px;overflow:hidden;
   background:radial-gradient(circle at 50% 65%,#3a1d3a,#120d1c 72%);border:1px solid #2a2540;box-shadow:0 30px 80px -30px rgba(255,77,94,.6)}
 .face{position:absolute;left:6px;top:5px;width:360px;height:330px;background-repeat:no-repeat;image-rendering:pixelated}
+/* link-preview card: Discord, Slack, X. Bigger face, since chat apps show the card small */
+html.og,html.og body,html.og .b{width:1200px;height:630px}
+.og .txt{left:64px;top:118px;width:560px}
+.og h1{font-size:62px}
+.og p{font-size:23px;max-width:520px}
+.og .logo{left:64px;bottom:52px;font-size:20px}
+.og .stage{right:48px;top:66px;width:534px;height:498px;border-radius:30px}
+.og .face{left:6px;top:9px;width:522px;height:479px}
 </style></head><body>
 <div class="b">
   <div class="txt">
@@ -34,9 +43,11 @@ p b{color:#f4f1ff;font-weight:600}
 </div>
 <script>
 const q = new URLSearchParams(location.search), tag = q.get('tag') || 'yell', n = +(q.get('n') || 12), f = +(q.get('f') || 0)
+const og = q.has('og'), k = og ? 1.45 : 1
+if (og) document.documentElement.classList.add('og')
 const el = document.getElementById('face')
 el.style.backgroundImage = `url(../docs/demo/sheets/${tag}.png)`
-el.style.backgroundSize = `${360 * n}px 330px`
-el.style.backgroundPosition = `${-360 * f}px 0`
+el.style.backgroundSize = `${360 * k * n}px ${330 * k}px`
+el.style.backgroundPosition = `${-360 * k * f}px 0`
 </script>
 </body></html>

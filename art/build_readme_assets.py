@@ -2,6 +2,7 @@
 
     python art/build_readme_assets.py
 
+  og.gif + og.png    1200x630 link-preview card (python art/build_readme_assets.py og)
   banner.gif        animated banner: art/readme_banner.html rendered once per SWARMLORD frame (headless Chromium)
   demo_rage.gif     demo clip: a normal prompt, SWARMLORD rages it, the agent does the work
 
@@ -22,7 +23,7 @@ CLIP_W, FPS = 900, 12
 
 # (name, start s, length s) from the scripted demo
 CLIPS = [("demo_rage", 0.4, 27.0)]
-async def banner(tag="yell"):
+async def banner(tag="yell", w=1280, h=400, og=False):
     n, ms = SHEETS[tag]["frames"], SHEETS[tag]["ms"]
     prof = tempfile.mkdtemp()
     chrome = subprocess.Popen([str(CHROME), "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
@@ -36,11 +37,11 @@ async def banner(tag="yell"):
         tab = next(t for t in tabs if t["type"] == "page")
         async with websockets.connect(tab["webSocketDebuggerUrl"], max_size=64 * 1024 * 1024) as ws:
             c = CDP(ws)
-            await c("Emulation.setDeviceMetricsOverride", width=1280, height=400, deviceScaleFactor=1, mobile=False)
+            await c("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
             await c("Page.enable")
             url = "file:///" + os.path.join(HERE, "readme_banner.html").replace("\\", "/")
             for f in range(n):
-                await c("Page.navigate", url=f"{url}?tag={tag}&n={n}&f={f}")
+                await c("Page.navigate", url=f"{url}?tag={tag}&n={n}&f={f}" + ("&og=1" if og else ""))
                 await asyncio.sleep(.35)
                 shot = await c("Page.captureScreenshot", format="png")
                 frames.append(Image.open(io.BytesIO(base64.b64decode(shot["data"]))).convert("RGB"))
@@ -49,12 +50,16 @@ async def banner(tag="yell"):
         try: chrome.wait(10)
         except Exception: chrome.kill()
     # one shared palette for every frame, so the static parts never shimmer
-    strip = Image.new("RGB", (1280, 400 * len(frames)))
-    for i, fr in enumerate(frames): strip.paste(fr, (0, 400 * i))
+    strip = Image.new("RGB", (w, h * len(frames)))
+    for i, fr in enumerate(frames): strip.paste(fr, (0, h * i))
     pal = strip.quantize(colors=255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     q = [fr.quantize(palette=pal, dither=Image.Dither.FLOYDSTEINBERG) for fr in frames]
+    if og:   # link-preview card (og:image): animated in Discord, the still for apps that only take one frame
+        q[0].save(os.path.join(ROOT, "docs", "assets", "og.gif"), save_all=True, append_images=q[1:], duration=ms, loop=0, optimize=False)
+        frames[0].save(os.path.join(ROOT, "docs", "assets", "og.png"))
+        return
     q[0].save(os.path.join(OUT, "banner.gif"), save_all=True, append_images=q[1:], duration=ms, loop=0, optimize=False)
-    frames[0].save(os.path.join(OUT, "banner.png"))     # still fallback (link previews, Pages)
+    frames[0].save(os.path.join(OUT, "banner.png"))     # still fallback
 
 
 def clips():
@@ -68,6 +73,9 @@ def clips():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    if sys.argv[1:] == ["og"]:
+        asyncio.run(banner(w=1200, h=630, og=True)); sys.exit()
+    asyncio.run(banner(w=1200, h=630, og=True))
     asyncio.run(banner())
     clips()
     for f in sorted(os.listdir(OUT)):
