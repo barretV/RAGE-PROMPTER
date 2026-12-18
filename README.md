@@ -66,12 +66,32 @@ SWARMLORD is the skill's pixel-art mascot: a blonde, headset-wearing rage stream
 
 ## Install
 
+**The easy way:** paste this into Claude Code and let it do the work.
+
+```
+Install the RAGE-PROMPTER skill from https://github.com/barretV/RAGE-PROMPTER: put its rage-prompter/ folder in my Claude Code skills folder (~/.claude/skills/rage-prompter), then tell me when it's done.
+```
+
+Then start a new chat so Claude picks the skill up.
+
+**By hand:**
+
 1. **[Download `rage-prompter.zip`](https://github.com/barretV/RAGE-PROMPTER/releases/latest/download/rage-prompter.zip)** (4 MB), or copy the [`rage-prompter/`](rage-prompter/) folder from this repo.
-2. Put the folder in your skills directory:
+2. Put the folder in your skills directory.
+
+macOS / Linux:
 
 ```
 unzip rage-prompter.zip -d ~/.claude/skills/
 ```
+
+Windows (PowerShell):
+
+```powershell
+Expand-Archive rage-prompter.zip -DestinationPath $HOME\.claude\skills
+```
+
+Or right-click the zip, choose **Extract All**, and extract into your `.claude\skills` folder. You should end up with `.claude\skills\rage-prompter\SKILL.md`.
 
 3. Ask Claude to rage-prompt something. The first run asks four quick setup questions.
 
